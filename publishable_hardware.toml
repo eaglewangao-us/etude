@@ -1,0 +1,11 @@
+# Hardware whose results `etude report html --public` may publish. One card per entry.
+# Criterion: the card's specs are public and the results involve no confidentiality agreement.
+# Partner chips are not listed here unless the vendor has agreed in writing.
+
+[[hardware]]
+model = "H200"
+basis = "NVIDIA product sold on the open market; third-party performance results for NVIDIA hardware are routinely published."
+
+[[hardware]]
+model = "H20-3e"
+basis = "NVIDIA product sold on the open market; no confidentiality agreement covers our measurements. No first-hand datasheet: reports show measured values only."

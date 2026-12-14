@@ -1,0 +1,73 @@
+# gemm_fp8_block128: definition read by etude. Fields are checked by `etude check gemm_fp8_block128`.
+id = "gemm_fp8_block128"
+display_name = "FP8 block-scaled GEMM (128x128)"
+model_slot = "linear.dense"
+summary = "Dense GEMM y = x @ weight.T with the FP8 e4m3 weight and its 128x128 block scales as stored in the checkpoint, bf16 activations quantized per token in groups of 128 inside the operator, bf16 output."
+dtype = "fp8"
+models = ["glm53", "glm53flash"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling). This
+# operator's output is bf16 real values, so it is compared like any other reduction, at the
+# bf16 thresholds; `quantized` is for operators whose output is itself quantized (activation
+# quantization, an FP8 KV cache write), which are compared after dequantizing.
+precision_class = "reduction"
+# Expected primary hardware resource (reports also compute per-(case, chip) dynamic resource).
+dominant_resource = "tensor_core"
+
+[semantics]
+formula = "x_q, x_s = per-token group-128 quantization of x to e4m3 in fp32 (scale = amax/448, saturating); y[:, nb] = sum over the 128-wide slices j of (x_q[:, j] @ weight[nb, j].T) * x_s[:, j] * weight_scale[nb, j]: the scales multiply each slice's dot product, not its operands; accumulate in fp32; output bf16"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "vLLM v0.35.0 on SM90, the FP8 block-scaled linear: Fp8LinearMethod with activation group (1,128) and weight group (128,128) picks FlashInferFp8DeepGEMMDynamicBlockScaledKernel, which at M >= 32 quantizes the activations per token group of 128 and calls DeepGEMM fp8_gemm_nt (vllm/model_executor/layers/quantization/fp8.py:179-190,261-299; vllm/model_executor/kernels/linear/scaled_mm/flashinfer.py:282-304)",
+  "vLLM v0.35.0, the activation quantization itself: per_token_group_quant_fp8, scale = amax/448 per group, saturating cast (vllm/model_executor/layers/quantization/utils/fp8_utils.py:633-700; csrc/quantization/w8a8/fp8/per_token_group_quant.cu)",
+  "SGLang v1.0.0 on SM90: dispatch_w8a8_block_fp8_linear -> deepgemm_w8a8_block_fp8_linear_with_fallback quantizes with sglang_per_token_group_quant_fp8(group 128) and calls DeepGEMM fp8_gemm_nt at every M (python/sglang/srt/layers/quantization/fp8.py:576-587; .../utils/fp8_utils.py:739-785,1749-1920)",
+  "The checkpoint's format: GLM-5.3 and GLM-5.3-Flash store quantization_config fmt e4m3, weight_block_size [128, 128], activation_scheme dynamic",
+]
+notes = """\
+Which linears are in: those the checkpoint keeps in FP8 (not in `modules_to_not_convert`) and \
+that both engines issue as one standalone GEMM. Decode rows under 32 are not here: vLLM routes \
+them to FlashInfer's swapAB kernel, which is gemv_fp8_small_m (shapes.md). The input is bf16 \
+activations, never pre-quantized ones: a card that runs the model in BF16 never produces \
+quantized activations, and vLLM's M < 32 path quantizes inside the kernel, so taking quantized \
+input would measure something no deployment runs. The activation quantization is therefore \
+inside the operator and timed with it. vLLM's default UE8M0 requantization of the \
+weight scales at load time (powers of two, lossy) is not reproduced here: it is that \
+implementation's own doing, and the error it adds is judged like any other."""
+
+[io]
+inputs = ["x", "weight", "weight_scale"]
+weights = ["weight", "weight_scale"]
+# inputs whose first dimension is the token dimension (permuted by the row-independence check)
+tokens = ["x"]
+outputs = ["y"]
+mutates = []
+
+[precision]
+# Judged by the reduction standard at the output dtype's thresholds; this
+# operator declares none of its own.
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"
+# The three-way rules of step 3 compare with the baseline ruler (baseline.json), not with the
+# CPU reference at fp32. The same-precision reference quantizes at fp32 while the fp64 golden
+# quantizes in fp64, so it does carry the cost of the working precision -- an e4m3 group quantization is
+# about 2.6e-2 on its own, and the two precisions land a few values of every large case on
+# opposite sides of a rounding boundary. That is not what this operator's ruler is for: what
+# the CPU cannot follow here is the order a tensor core accumulates in, which no reference
+# precision reproduces.
+same_precision = "baseline"
+same_precision_reason = """\
+The same tensor-core reduction as gemm_bf16, and it fails against the CPU the same way: \
+where a dot product cancels, an fp8 kernel's accumulation order decides the result, and the \
+CPU's straight fp32 chain over the same 128-wide slices does not. The ruler's own statistics \
+say it in one line: over its 303 entries the mean relative error in the normal region has a \
+median of 1.7e-3 and passes the bf16 threshold of 7.8e-3 in 302 of them, while the maximum \
+relative error has a median of 0.25 -- 32 times that threshold -- and reaches 7.7e4 where \
+the sums cancel. A quantized operator shows this more than a bf16 one: the activation \
+quantization makes every term 2.6e-2 uncertain, so a cancelling sum has nothing left to be \
+relative to. On the smoke set all 12 (case x distribution) pairs failed against the CPU, \
+including the boundary inputs that both sides quantize exactly, which is what rules out a \
+difference in the quantization and leaves the accumulation. Judged against the CPU, the \
+baseline card's production path would fail on its own work, so step 3 asks instead: no worse \
+than it."""

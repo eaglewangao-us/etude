@@ -1,0 +1,320 @@
+{
+ "shape_set": "public",
+ "note": "One KDA layer's core in a decode step (one token and one state slot per request; the pools hold one more slot, slot 0, the null slot vLLM skips) under the official H200 deployments of vLLM v0.35.0 and SGLang v1.0.0 (operators/deployments.toml), for the three deployments that have a decode step; one shape per (model, heads per GPU, requests). The three deployments that run speculative decoding issue a verify step instead, which belongs to a later operator. Every code path runs every shape; source.deployments is provenance only (see shapes.md).",
+ "cases": [
+  {
+   "id": "glm53flash-decode-kda-core-t1",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 1,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_core",
+      "tier": 1,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 8 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 1,
+    "num_heads": 8,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 966672
+   },
+   "Q_read_bytes": 606516,
+   "Q_write_bytes": 544768,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-kda-core-t4",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 4,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_core",
+      "tier": 4,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 8 heads x 128 (state slots 1..4, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 4,
+    "num_heads": 8,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 3866688
+   },
+   "Q_read_bytes": 2265456,
+   "Q_write_bytes": 2179072,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-kda-core-t8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 8,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_core",
+      "tier": 8,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 8 heads x 128 (state slots 1..8, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 8,
+    "num_heads": 8,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 7733376
+   },
+   "Q_read_bytes": 4477376,
+   "Q_write_bytes": 4358144,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-kda-core-t16",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 16,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_core",
+      "tier": 16,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 8 heads x 128 (state slots 1..16, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 16,
+    "num_heads": 8,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 15466752
+   },
+   "Q_read_bytes": 8901216,
+   "Q_write_bytes": 8716288,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-kda-core-t32",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 32,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_core",
+      "tier": 32,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 8 heads x 128 (state slots 1..32, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 32,
+    "num_heads": 8,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 30933504
+   },
+   "Q_read_bytes": 17748896,
+   "Q_write_bytes": 17432576,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-kda-core-t64",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 64,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_core",
+      "tier": 64,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 8 heads x 128 (state slots 1..64, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 64,
+    "num_heads": 8,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 61867008
+   },
+   "Q_read_bytes": 35444256,
+   "Q_write_bytes": 34865152,
+   "precision": true
+  },
+  {
+   "id": "kimik3-decode-kda-core-t1",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 1,
+      "calls_per_step": 69
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 6 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 1,
+    "num_heads": 6,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 725004
+   },
+   "Q_read_bytes": 454952,
+   "Q_write_bytes": 408576,
+   "precision": true
+  },
+  {
+   "id": "kimik3-decode-kda-core-t4",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-vllm",
+      "engine": "vllm",
+      "site": "kda_core",
+      "tier": 4,
+      "calls_per_step": 69
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 6 heads x 128 (state slots 1..4, slot 0 null)",
+   "init": {
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 4,
+    "num_heads": 6,
+    "head_dim": 128,
+    "conv_width": 4
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp32": 2900016
+   },
+   "Q_read_bytes": 1699160,
+   "Q_write_bytes": 1634304,
+   "precision": true
+  }
+ ]
+}

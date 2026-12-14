@@ -1,0 +1,18 @@
+#!/usr/bin/env python3
+"""Run etude from a source checkout, with any Python that has PyTorch:
+
+    python bin/etude <command> ...
+
+It puts this checkout's src/ first on the import path itself, so nothing has to be set in
+the environment and nothing already set there is replaced. Installed with pip, the same
+commands are `etude <command>`.
+"""
+
+import pathlib
+import sys
+
+sys.path.insert(0, str(pathlib.Path(__file__).resolve().parents[1] / "src"))
+
+from maestro_etude.cli import main  # noqa: E402
+
+raise SystemExit(main())

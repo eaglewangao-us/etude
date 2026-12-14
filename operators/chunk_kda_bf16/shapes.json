@@ -1,0 +1,527 @@
+{
+ "shape_set": "public",
+ "note": "One KDA layer's chunked core in a prefill step (the convolution's output and the raw gate and beta in, the pre-norm core output and each sequence's final state out; the state pool holds one more slot, slot 0, the null slot vLLM keeps) under the official H200 deployments of vLLM v0.35.0 and SGLang v1.0.0 (operators/deployments.toml); one shape per (model, heads per GPU, tokens, sequences): each prefill tier as one request continuing from its state, and the 8192 tier also as eight sequences of 1024. Every code path runs every shape; source.deployments is provenance only (see shapes.md).",
+ "cases": [
+  {
+   "id": "glm53flash-prefill-kda-chunk-t8192-h8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 tokens (one sequence) x 8 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 8192,
+    "num_seqs": 1,
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 9241449472,
+    "fp32": 205783040
+   },
+   "Q_read_bytes": 67768364,
+   "Q_write_bytes": 17301504,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-kda-chunk-t8192-h8-n8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 34
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 34
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 tokens (8 sequences of 1024) x 8 heads x 128 (state slots 1..8, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 8192,
+    "num_seqs": 8,
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 9241449472,
+    "fp32": 205783040
+   },
+   "Q_read_bytes": 71438436,
+   "Q_write_bytes": 20971520,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-kda-chunk-t16384-h8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_chunk",
+      "tier": 16384,
+      "calls_per_step": 34,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 16384,
+      "calls_per_step": 34,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 16384,
+      "calls_per_step": 34,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "16384 tokens (one sequence) x 8 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 16384,
+    "num_seqs": 1,
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 18482898944,
+    "fp32": 411566080
+   },
+   "Q_read_bytes": 135008300,
+   "Q_write_bytes": 34078720,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-kda-chunk-t32768-h8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "site": "kda_chunk",
+      "tier": 32768,
+      "calls_per_step": 34,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 32768,
+      "calls_per_step": 34,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 32768,
+      "calls_per_step": 34,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "32768 tokens (one sequence) x 8 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 32768,
+    "num_seqs": 1,
+    "num_heads": 8,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 36965797888,
+    "fp32": 823132160
+   },
+   "Q_read_bytes": 269488172,
+   "Q_write_bytes": 67633152,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t4096-h6",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-vllm",
+      "engine": "vllm",
+      "site": "kda_chunk",
+      "tier": 4096,
+      "calls_per_step": 69
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "4096 tokens (one sequence) x 6 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 4096,
+    "num_seqs": 1,
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 3465543552,
+    "fp32": 77168640
+   },
+   "Q_read_bytes": 25611300,
+   "Q_write_bytes": 6684672,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t8192-h6",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 69
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 tokens (one sequence) x 6 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 8192,
+    "num_seqs": 1,
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 6931087104,
+    "fp32": 154337280
+   },
+   "Q_read_bytes": 50826276,
+   "Q_write_bytes": 12976128,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t8192-h6-n8",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 69
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 tokens (8 sequences of 1024) x 6 heads x 128 (state slots 1..8, slot 0 null)",
+   "init": {
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 8192,
+    "num_seqs": 8,
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 6931087104,
+    "fp32": 154337280
+   },
+   "Q_read_bytes": 53578844,
+   "Q_write_bytes": 15728640,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t16384-h6",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 16384,
+      "calls_per_step": 69,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "16384 tokens (one sequence) x 6 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 16384,
+    "num_seqs": 1,
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 13862174208,
+    "fp32": 308674560
+   },
+   "Q_read_bytes": 101256228,
+   "Q_write_bytes": 25559040,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t32768-h6",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ll",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 32768,
+      "calls_per_step": 69,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "32768 tokens (one sequence) x 6 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 32768,
+    "num_seqs": 1,
+    "num_heads": 6,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 27724348416,
+    "fp32": 617349120
+   },
+   "Q_read_bytes": 202116132,
+   "Q_write_bytes": 50724864,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t8192-h3",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 69
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 tokens (one sequence) x 3 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 8192,
+    "num_seqs": 1,
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 3465543552,
+    "fp32": 77168640
+   },
+   "Q_read_bytes": 25413144,
+   "Q_write_bytes": 6488064,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t8192-h3-n8",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 8192,
+      "calls_per_step": 69
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 tokens (8 sequences of 1024) x 3 heads x 128 (state slots 1..8, slot 0 null)",
+   "init": {
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 8192,
+    "num_seqs": 8,
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 3465543552,
+    "fp32": 77168640
+   },
+   "Q_read_bytes": 26789456,
+   "Q_write_bytes": 7864320,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t16384-h3",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 16384,
+      "calls_per_step": 69,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "16384 tokens (one sequence) x 3 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 16384,
+    "num_seqs": 1,
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 6931087104,
+    "fp32": 154337280
+   },
+   "Q_read_bytes": 50628120,
+   "Q_write_bytes": 12779520,
+   "precision": true
+  },
+  {
+   "id": "kimik3-prefill-kda-chunk-t32768-h3",
+   "source": {
+    "model": "kimik3",
+    "deployments": [
+     {
+      "deployment": "kimik3-sglang-ht",
+      "engine": "sglang",
+      "site": "kda_chunk",
+      "tier": 32768,
+      "calls_per_step": 69,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "32768 tokens (one sequence) x 3 heads x 128 (state slots 1..1, slot 0 null)",
+   "init": {
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "dims": {
+    "num_tokens": 32768,
+    "num_seqs": 1,
+    "num_heads": 3,
+    "head_dim": 128
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "bf16": 13862174208,
+    "fp32": 308674560
+   },
+   "Q_read_bytes": 101058072,
+   "Q_write_bytes": 25362432,
+   "precision": true
+  }
+ ]
+}

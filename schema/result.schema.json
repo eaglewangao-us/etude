@@ -1,0 +1,64 @@
+{
+  "$schema": "https://json-schema.org/draft/2020-12/schema",
+  "$id": "https://github.com/eaglewangao-us/etude/schema/result.schema.json",
+  "title": "etude result record (schema_version etude.result.v0)",
+  "type": "object",
+  "required": ["schema_version", "kind", "run_id", "created_at", "etude_version", "harness_sha256",
+               "backend", "device", "software", "exclusivity", "telemetry", "clocks_locked"],
+  "properties": {
+    "schema_version": {"const": "etude.result.v0"},
+    "kind": {"enum": ["spec", "precision", "perf"]},
+    "run_id": {"type": "string"},
+    "created_at": {"type": "string"},
+    "etude_version": {"type": "string"},
+    "harness_sha256": {"type": "string", "pattern": "^[0-9a-f]{64}$"},
+    "backend": {"type": "string"},
+    "device": {
+      "type": "object",
+      "required": ["vendor", "name", "model"],
+      "properties": {"vendor": {"type": ["string", "null"]}, "name": {"type": "string"}, "model": {"type": "string"}}
+    },
+    "software": {"type": "object", "required": ["python", "torch"]},
+    "host": {"type": "object"},
+    "exclusivity": {"type": "object", "required": ["evidence", "other_processes_seen"]},
+    "telemetry": {"type": "object"},
+    "clocks_locked": {"const": false},
+    "status": {"enum": ["measured", "error", "not_implemented", "not_measured", "crash", "timeout"]}
+  },
+  "allOf": [
+    {
+      "if": {"properties": {"kind": {"const": "spec"}}},
+      "then": {
+        "required": ["item", "unit", "status", "value"],
+        "properties": {
+          "status": {"enum": ["measured", "error", "not_implemented", "not_measured"]},
+          "value": {"type": ["number", "null"]}
+        }
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "precision"}}},
+      "then": {
+        "required": ["operator", "shape_set", "impl", "case", "distribution", "precision_class", "result"],
+        "properties": {
+          "result": {
+            "type": "object",
+            "required": ["verdict"],
+            "properties": {"verdict": {"enum": ["pass", "fail", "error", "no_data"]}}
+          }
+        }
+      }
+    },
+    {
+      "if": {"properties": {"kind": {"const": "perf"}}},
+      "then": {
+        "required": ["operator", "shape_set", "impl", "case", "timing", "roofline", "derived", "integrity", "error"],
+        "not": {
+          "anyOf": [
+            {"required": ["verdict"]}, {"required": ["passed"]}, {"required": ["pass"]}, {"required": ["label"]}
+          ]
+        }
+      }
+    }
+  ]
+}

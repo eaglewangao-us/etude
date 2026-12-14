@@ -1,0 +1,37 @@
+# rms_norm_bf16: definition read by etude. Fields are checked by `etude check rms_norm_bf16`.
+id = "rms_norm_bf16"
+display_name = "RMSNorm"
+model_slot = "norm.rmsnorm"
+summary = "Root-mean-square normalization over the last dimension, then elementwise multiply by a weight vector."
+dtype = "bf16"
+models = ["dsv41flash", "glm53", "glm53flash", "kimik3"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling).
+precision_class = "reduction"
+# Expected primary hardware resource (reports also compute per-(case, chip) dynamic resource).
+dominant_resource = "hbm"
+
+[semantics]
+formula = "y = x * rsqrt(mean(x^2 over the last dim) + eps) * weight; accumulate in fp32, output bf16"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "vLLM v0.35.0, RMSNorm (vllm/model_executor/layers/layernorm.py), forward_cuda path",
+  "SGLang v1.0.0, RMSNorm.forward_cuda, standard path (no residual, no fused quant) -> sgl_kernel.rmsnorm",
+]
+notes = "eps follows each model's config (rms_norm_eps): 1e-20 for DeepSeek-V4.1-Flash, 1e-5 for the others."
+
+[io]
+inputs = ["x", "weight"]
+weights = ["weight"]
+# inputs whose first dimension is the token dimension (permuted by the row-independence check)
+tokens = ["x"]
+outputs = ["y"]
+mutates = []
+
+[precision]
+# Judged by the reduction standard at the output dtype's thresholds; this
+# operator declares none of its own. One that does sets `threshold` and `threshold_reason`.
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"

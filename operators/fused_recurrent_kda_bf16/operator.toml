@@ -1,0 +1,70 @@
+# fused_recurrent_kda_bf16: definition read by etude. Checked by `etude check fused_recurrent_kda_bf16`.
+id = "fused_recurrent_kda_bf16"
+display_name = "KDA decode step"
+model_slot = "linear_attention.kda"
+summary = "One KDA layer's core in a decode step, one token per request: short causal convolution update (width 4, SiLU), decay gate, beta, L2 normalisation of q and k, the delta-rule recurrence with its state update, and the output's sigmoid-gated RMSNorm."
+dtype = "bf16"
+models = ["glm53flash", "kimik3"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling).
+precision_class = "reduction"
+# Expected primary hardware resource (reports also compute per-(case, chip) dynamic resource):
+# the recurrent state is read and written whole for a few hundred FLOP per byte of it, so
+# every case is far below any measured card's balance point.
+dominant_resource = "hbm"
+
+[semantics]
+formula = "qkv = silu(conv4(conv_state, mixed_qkv)); g = -5*sigmoid(exp(A_log)*(g_raw + dt_bias)); beta = sigmoid(b_raw); q, k = l2norm(q, k, eps 1e-6), q *= head_dim**-0.5; S *= exp(g); v' = (v - S k) * beta; S += v' k^T; o = S q; out = o * rsqrt(mean(o^2) + 1e-5) * onorm_weight * sigmoid(onorm_gate); accumulate in fp32, output bf16; conv_state and ssm_state are pools of slots, each request's named by state_indices and updated in place, the other slots (slot 0, the engines' null slot, among them) left untouched"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "vLLM v0.35.0, GLM-5.3-Flash and Kimi K3 on SM90: Triton causal_conv1d_update, then the fused recurrent KDA kernel (gate, beta, L2 norm, recurrence), then the gated RMSNorm (vllm/models/glm5next/common/kda.py:854-869, nvidia/ops/third_party/kda/fused_recurrent.py:146-207, third_party/flash_linear_attention/ops/kda.py:195-247; vllm/models/kimi_k3/nvidia/kda.py:191 keeps 6 heads per GPU off the native fused kernel)",
+  "vLLM v0.35.0, Kimi K3 at 6 heads per GPU: the same convolution update, then its own fused_recurrent_kda_packed_decode reading q, k, v from the packed convolution output, a bf16 copy and the gated RMSNorm (vllm/models/kimi_k3/nvidia/kda.py:1566-1619; models/kimi_k3/nvidia/ops/third_party/kda/fused_recurrent.py:582-660); both vLLM recurrence kernels skip a slot index <= 0 (vLLM's null block)",
+  "SGLang v1.0.0, GLM-5.3-Flash below 256 padded decode tokens: the JIT CUDA KdaFusedDecodeKernel computes all six steps in one launch (python/sglang/srt/models/glm5_next.py:647-651, 729-735; python/sglang/kernels/ops/attention/kda_fused_decode.py:38-100; kernels/jit/csrc/attention/kda_fused_decode.cuh)",
+  "SGLang v1.0.0, from 256 padded decode tokens: Triton causal_conv1d_update, fused_recurrent_kda_packed_decode, FusedRMSNormGated (python/sglang/srt/layers/attention/linear/kda_backend.py:642-664; kernels/ops/attention/fla/fused_recurrent.py:420-521)",
+  "GLM-5.3-Flash config.json linear_attn_config: 64 heads, head_dim 128, short_conv_kernel_size 4, gate_lower_bound -5.0; Kimi K3 config.json: 96 heads, the same head_dim, width and bound",
+  "The gate, beta, L2 eps 1e-6 inside the square root, the q scale after the norm, the [H, V, K] fp32 state layout and the output norm's eps 1e-5 are the same formula in both engines; they differ only in where they round (see shapes.md)",
+]
+notes = "Decode step only: one token per request, with the convolution and recurrent states updated in place. The three deployments that run speculative decoding issue a verify step instead (several tokens per request, per-token states kept for rollback), which the engines write differently; that step, and the per-step commit / rollback kernels, belong to later operators (see shapes.md)."
+
+[io]
+inputs = [
+  "mixed_qkv",
+  "g_raw",
+  "b_raw",
+  "onorm_gate",
+  "conv_state",
+  "ssm_state",
+  "conv_weight",
+  "a_log",
+  "dt_bias",
+  "onorm_weight",
+  "state_indices",
+]
+weights = ["conv_weight", "a_log", "dt_bias", "onorm_weight"]
+# inputs whose first dimension is the token dimension (permuted by the row-independence check).
+# A decode row owns one state slot: its index moves with it, the pools stay where they are.
+tokens = ["mixed_qkv", "g_raw", "b_raw", "onorm_gate", "state_indices"]
+outputs = ["core_out"]
+mutates = ["conv_state", "ssm_state"]
+
+# The two states are pools of B + 1 slots; state_indices names each request's (1..B). Slot 0
+# is the null slot vLLM reserves: its recurrence kernels treat an index <= 0 as padding (an
+# index of 0 would measure the padding path), SGLang pads with -1 and takes 0 as a slot like
+# any other. Only the named slots are judged and counted in the bytes; slot 0 must come back
+# bitwise unchanged.
+[io.pools]
+conv_state = "state_indices"
+ssm_state = "state_indices"
+
+[precision]
+# Judged by the reduction standard at the output dtype's thresholds; this
+# operator declares none of its own. The written slots of both pools are outputs too: bf16
+# conv_state at bf16's thresholds, fp32 ssm_state at fp32's.
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"
+# No baseline ruler: nothing here runs on the tensor cores, and every engine accumulates in
+# fp32. What the CPU reference needs is the chain's two kernel boundaries (reference.py).
+same_precision = "bench"
+same_precision_reason = "A chain of kernels hands q, k, v and the recurrence's output over in bf16 (vLLM on SM90, SGLang from 256 padded tokens). The unrounded reference is nearer the golden than any such chain, which then fails the standard on its kernel boundaries alone (on the CPU, 2026-12-12: 24 of 24 case x distribution pairs, against 24 of 24 passing against Bench). Bench rounds there and nowhere else."

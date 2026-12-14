@@ -1,0 +1,45 @@
+[build-system]
+requires = ["setuptools>=64"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "maestro-etude"
+version = "0.1.0.dev0"
+description = "Measure how well accelerators deliver their specs and run LLM inference operators, with one operator set and one shape set for every chip."
+readme = "README.md"
+license = { text = "Apache-2.0" }
+requires-python = ">=3.10"
+dependencies = [
+    "torch>=2.4",
+    "tomli>=1.1; python_version < '3.11'",
+]
+
+[project.optional-dependencies]
+test = ["pytest", "jsonschema"]
+
+[project.scripts]
+etude = "maestro_etude.cli:main"
+
+[tool.setuptools.packages.find]
+where = ["src"]
+
+[tool.setuptools.package-data]
+maestro_etude = ["report/*.css"]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+
+[tool.ruff]
+line-length = 100
+target-version = "py310"
+src = ["src", "tests"]
+# Hashed into every result (operator_sha256, impl.sha256): reformatting them would make
+# new results look like a different operator or implementation. Edit them by hand only.
+extend-exclude = ["operators", "impls"]
+force-exclude = true  # also when an editor or hook passes one of these files by name
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "BLE"]
+# E501: the formatter owns line length; long string literals stay whole.
+# B905: zip() over sequences that are equal-length by construction.
+ignore = ["E501", "B905"]

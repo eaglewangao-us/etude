@@ -1,0 +1,25 @@
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+.eggs/
+build/
+dist/
+.venv/
+venv/
+.pytest_cache/
+.ruff_cache/
+.mypy_cache/
+
+# 运行产物
+results/
+*.jsonl
+!schema/**/*.jsonl
+!tests/**/*.jsonl
+
+# 私有内容一律不进仓库：私有 shape 集、厂商实现、实测规格
+*.private.*
+private/
+
+# 系统
+.DS_Store

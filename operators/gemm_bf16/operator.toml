@@ -1,0 +1,51 @@
+# gemm_bf16: definition read by etude. Fields are checked by `etude check gemm_bf16`.
+id = "gemm_bf16"
+display_name = "BF16 GEMM"
+model_slot = "linear.dense"
+summary = "Dense GEMM y = x @ weight.T with bf16 activations and a bf16 weight as stored in the checkpoint; bf16 output, or fp32 where the call site keeps the accumulator."
+dtype = "bf16"
+models = ["dsv41flash", "glm53", "glm53flash", "kimik3"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling).
+precision_class = "reduction"
+# Expected primary hardware resource (reports also compute per-(case, chip) dynamic resource).
+dominant_resource = "tensor_core"
+
+[semantics]
+formula = "y = x @ weight.T over in_features; accumulate in fp32; output bf16, or fp32 (init out_dtype)"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "vLLM v0.35.0, UnquantizedLinearMethod on CUDA: cuda_unquantized_gemm -> torch.nn.functional.linear (vllm/model_executor/layers/utils.py:693-708); the CuTe skinny plans exist for SM100/103/121 only (vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm_plans.py:479-496)",
+  "vLLM v0.35.0, DeepSeek-V4.1-Flash compressor: torch.mm(x, W.T, out_dtype=float32) (vllm/models/deepseek_v4/compressor.py:254-259)",
+  "SGLang v1.0.0, UnquantizedLinearMethod.apply: --bf16-gemm-backend auto stays on torch.nn.functional.linear except on SM100 (python/sglang/srt/layers/quantization/unquant.py:489-495, 1013-1090)",
+  "SGLang v1.0.0, fp32-output GEMMs: linear_bf16_fp32 (python/sglang/kernels/ops/gemm/bf16_fp32.py:106-108) and Kimi K3's fused MoE front (python/sglang/srt/models/kimi_k3.py:296-303), both torch.mm(..., out_dtype=float32)",
+]
+notes = "Which linears are in: those whose checkpoint weight is bf16 (no scale tensors in model.safetensors.index.json), plus GLM-5.3's indexer wk, FP8 in the checkpoint but run by both engines inside one bf16 GEMM with weights_proj. Prefill only: the decode step's GEMMs are skinny_gemm_bf16."
+
+[io]
+inputs = ["x", "weight"]
+weights = ["weight"]
+# inputs whose first dimension is the token dimension (permuted by the row-independence check)
+tokens = ["x"]
+outputs = ["y"]
+mutates = []
+
+[precision]
+# Judged by the reduction standard at the output dtype's thresholds; this
+# operator declares none of its own.
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"
+# The three-way rules of step 3 compare with the baseline ruler (baseline.json), not with the
+# CPU reference at fp32.
+same_precision = "baseline"
+same_precision_reason = """\
+The tensor cores accumulate a dot product less exactly than the CPU's fp32 FMA chain: on \
+H20-3e, cuBLAS (the GEMM of vLLM, SGLang and PyTorch alike) fails the three-way rules \
+against the CPU reference wherever sums cancel. fp32 output on plain random inputs: 9857 \
+cancellation errors against the reference's 250, normal-region MARE 15 times its; bf16 \
+output on the outlier and boundary inputs: 23 small-value errors against 3 and 0. The same \
+data through the GPU's non-tensor-core fp32 GEMM passes at bf16 output; turning off PyTorch's \
+bf16 reduced-precision reduction changes nothing. Judged against the CPU, the baseline card's \
+production path would fail on its own work, so step 3 asks instead: no worse than it."""

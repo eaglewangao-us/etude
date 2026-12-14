@@ -1,0 +1,54 @@
+# skinny_gemm_bf16: definition read by etude. Fields are checked by `etude check skinny_gemm_bf16`.
+id = "skinny_gemm_bf16"
+display_name = "BF16 skinny GEMM"
+model_slot = "linear.dense"
+summary = "Dense GEMM y = x @ weight.T on the decode step's few rows (one or a few per request), bf16 activations and a bf16 weight as stored in the checkpoint; bf16 output, or fp32 where the call site keeps the accumulator."
+dtype = "bf16"
+models = ["dsv41flash", "glm53", "glm53flash", "kimik3"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling).
+precision_class = "reduction"
+# Expected primary hardware resource (reports also compute per-(case, chip) dynamic resource):
+# with a few rows the weight is read once for little arithmetic. Verify and DP-gathered
+# rows (up to 512) cross H20-3e's balance point of 31 FLOP per byte; the report judges
+# each case on each card.
+dominant_resource = "hbm"
+
+[semantics]
+formula = "y = x @ weight.T over in_features; accumulate in fp32; output bf16, or fp32 (init out_dtype)"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "vLLM v0.35.0, UnquantizedLinearMethod on CUDA: cuda_unquantized_gemm -> torch.nn.functional.linear (vllm/model_executor/layers/utils.py:693-708); the CuTe skinny plans exist for SM100/103/121 only (vllm/model_executor/kernels/linear/cute_dsl/skinny_gemm_plans.py:479-496)",
+  "vLLM v0.35.0, Kimi K3 on SM90: unquantized linears whose local (N, K) is in KIMI_K3_PROJECTIONS_SM90 take KimiK3LowLatencyLinearMethod, a CuTe DSL skinny GEMM or dsv3_fused_a_gemm by row count, else the linear (vllm/models/kimi_k3/nvidia/low_latency_gemm.py:573-646, 739-760, 952-990, 1042-1108; installed at load, vllm/models/kimi_k3/nvidia/model.py:1523)",
+  "vLLM v0.35.0, DeepSeek-V4.1-Flash compressor: torch.mm(x, W.T, out_dtype=float32) (vllm/models/deepseek_v4/compressor.py:254-259)",
+  "SGLang v1.0.0, UnquantizedLinearMethod.apply: --bf16-gemm-backend auto stays on torch.nn.functional.linear except on SM100 (python/sglang/srt/layers/quantization/unquant.py:489-495, 1013-1090)",
+  "SGLang v1.0.0, DeepSeek-V4.1-Flash indexer: weights_proj (32 x 5120) and wk (128 x 512) take the JIT tiny_gemm_bf16 for 1 to 32 rows on SM90 and later (python/sglang/srt/layers/attention/dsv4/dsv41_sparse.py:188-202, 261-264, 283-288)",
+  "SGLang v1.0.0, fp32-output GEMMs: linear_bf16_fp32 (python/sglang/kernels/ops/gemm/bf16_fp32.py:106-108) and Kimi K3's fused MoE front (python/sglang/srt/models/kimi_k3.py:296-303), both torch.mm(..., out_dtype=float32)",
+]
+notes = "Which linears are in: those whose checkpoint weight is bf16 (no scale tensors in model.safetensors.index.json), plus GLM-5.3's indexer wk, FP8 in the checkpoint but run by both engines inside one bf16 GEMM with weights_proj. Decode step only, and lm_head on the rows a prefill step samples: the prefill GEMMs whose rows grow with the tokens are gemm_bf16."
+
+[io]
+inputs = ["x", "weight"]
+weights = ["weight"]
+# inputs whose first dimension is the token dimension (permuted by the row-independence check)
+tokens = ["x"]
+outputs = ["y"]
+mutates = []
+
+[precision]
+# Judged by the reduction standard at the output dtype's thresholds; this
+# operator declares none of its own.
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"
+# The three-way rules of step 3 compare with the baseline ruler (baseline.json), not with the
+# CPU reference at fp32.
+same_precision = "baseline"
+same_precision_reason = """\
+The same GEMM as gemm_bf16 on fewer rows, run by the same kinds of kernel (cuBLAS's \
+tensor-core GEMMs, and on SM90 the CuTe DSL skinny GEMM and SGLang's tiny GEMM for some \
+shapes): a dot product accumulated on the tensor cores is less exact than the CPU's fp32 \
+FMA chain wherever sums cancel, and on H20-3e cuBLAS fails the three-way rules against the \
+CPU reference on its own work (gemm_bf16's measurements). Judged against the CPU, the \
+baseline card's production path would fail, so step 3 asks instead: no worse than it."""

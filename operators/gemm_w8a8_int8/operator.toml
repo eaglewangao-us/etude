@@ -1,0 +1,62 @@
+# gemm_w8a8_int8: definition read by etude. Fields are checked by `etude check gemm_w8a8_int8`.
+id = "gemm_w8a8_int8"
+display_name = "INT8 W8A8 GEMM (per-channel weight)"
+model_slot = "linear.dense"
+summary = "Dense GEMM y = x @ weight.T with the INT8 weight and its one scale per output channel as stored in the checkpoint, bf16 activations quantized per token inside the operator, bf16 output."
+dtype = "int8"
+models = ["glm53", "glm53flash"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling). The output is
+# bf16 real values, so it is compared like any other reduction, at the bf16 thresholds;
+# `quantized` is for operators whose output is itself quantized.
+precision_class = "reduction"
+# Expected primary hardware resource (reports also compute per-(case, chip) dynamic resource).
+dominant_resource = "tensor_core"
+
+[semantics]
+formula = "x_s = amax(|x|) per token / 127 in fp32; x_q = round(x / x_s) in fp32, clamped to [-127, 127]; y = (x_q @ weight.T) * x_s * weight_scale, the integer dot product accumulated exactly and the two scales applied to it, not to its operands; output bf16"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "compressed-tensors `int-quantized`, as the two vendor checkpoints declare it: weights int8 symmetric static with strategy `channel`, input activations int8 symmetric dynamic with strategy `token`, observer minmax, and the output not quantized (metax-tech/GLM-5.3-W8A8 and -Flash-W8A8 config.json, key `compression_config`)",
+  "SGLang v1.0.0, the scheme that reads it: CompressedTensorsW8A8Int8(strategy='channel', is_static_input_scheme=False, input_symmetric=True) creates weight [N, K] int8 and weight_scale [N, 1] fp32, quantizes the activation per token with per_token_quant_int8 and calls int8_scaled_mm (python/sglang/srt/layers/quantization/compressed_tensors/schemes/compressed_tensors_w8a8_int8.py; .../quantization/int8_utils.py)",
+  "The per-token activation quantization: scale = amax / 127 per row, round to nearest, saturating to the int8 range; an int32 accumulator holds every partial sum of this operator's shapes exactly (127 * 127 * 16384 < 2^31)",
+  "How the weight was quantized when the checkpoint was made (what the reference's inputs reproduce): scale = amax of the output channel / 127, round to nearest, clamp to [-127, 127]",
+]
+notes = """\
+Which linears are in: gemm_fp8_block128's call sites, exactly. A vendor's INT8 checkpoint is a \
+change of format, not of deployment, so the shapes come from the same audit of the same \
+official deployments (shapes.md), and what the INT8 checkpoints leave unquantized is what this \
+operator already leaves out. The input is bf16 activations, never pre-quantized ones, and the \
+activation quantization is inside the operator and timed with it: a card that \
+runs the model in BF16 never produces quantized activations, and the engine's own kernel does \
+this step. Decode rows under 32 are not here, as in gemm_fp8_block128. \
+Asymmetric activations (input_symmetric false, with the zero-point correction term) are not \
+this operator: neither checkpoint asks for them."""
+
+[io]
+inputs = ["x", "weight", "weight_scale"]
+weights = ["weight", "weight_scale"]
+# inputs whose first dimension is the token dimension (permuted by the row-independence check)
+tokens = ["x"]
+outputs = ["y"]
+mutates = []
+
+[precision]
+# Judged by the reduction standard at the output dtype's thresholds; this
+# operator declares none of its own.
+# What the reference accumulates in (checked by `etude check`): fp32, the precision a bf16
+# activation implies. The integer dot product is the exception and always runs in fp64, which
+# holds every one of these partial sums exactly (reference.py): exactness there costs nothing
+# and no kernel is sloppier. fp32 is where the quantization runs, and that is the rounding
+# this declaration is about.
+accumulate = "fp32"
+# Step 3 compares with the CPU same-precision reference, the standard's default. It can:
+# the reference quantizes in fp32 as the run's precision, while the fp64 golden quantizes in
+# fp64, so the reference carries the cost of the working precision; a golden that hardcoded
+# fp32 on a quantized operand would collapse the two roles. Measured on H20-3e (2026-12-13): against the fp64 golden the
+# fp32 reference flips 131 of 524288 quantized integers on
+# glm53-decode-o-proj-t32-k16384 and 2534 of 16777216 on glm53-prefill-o-proj-t8192-k2048,
+# where a reciprocal-form GPU quantizer flips 112 and 1768. The CPU keeps up with the cards,
+# so no baseline ruler (a ruler is for a systematic gap, and this is not one).
+same_precision = "cpu"

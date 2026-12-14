@@ -1,0 +1,191 @@
+# Where the public shape sets come from: the deployment each engine officially recommends
+# for each model on NVIDIA H200.
+#
+# - vLLM: the command recipes.vllm.ai generates for H200 (`/<org>/<Model>/hw/h200.json`).
+#   A recipe without `default_strategy` gets the site's TP-first default
+#   (vllm-project/recipes src/lib/command-synthesis.js, recommendStrategy). Speculative
+#   decoding is opt-in in all four recipes, so it is off.
+# - SGLang: the H200 cells of the cookbook at tag v1.0.0
+#   (docs/src/snippets/configs/<org>/<model>.jsx). Both the low-latency and the
+#   high-throughput cell are taken.
+#
+# A shape names the deployments it comes from in `source.deployments`. That is provenance
+# only: the shape set of an operator is the union over all deployments, and every code path
+# runs all of it.
+#
+# A vendor's quantized checkpoint of a model already here (metax-tech/GLM-5.3-W8A8 and the
+# like) is a change of format, not a new deployment: the structure, the parallelism and the
+# batch tiers are the command's, so the operator for that format names these same deployments
+# (operators/gemm_w8a8_int8/shapes.md).
+#
+# max_prefill_tokens: most tokens one GPU's forward step holds (vLLM max_num_batched_tokens,
+# SGLang chunked_prefill_size divided by the attention-DP size). raised_prefill: whether the
+# 16K / 32K "raised prefill limit" tiers apply; false where the official command lowers the
+# limit on purpose.
+
+[[deployment]]
+id = "dsv41flash-vllm"
+model = "dsv41flash"
+engine = "vllm"
+engine_version = "0.35.0"
+strategy = "single_node_tp (site default)"
+setup = "H200 x4 (one replica on an 8-GPU node), TP4, Engram tables in CPU memory"
+spec_decoding = "off (opt-in)"
+max_prefill_tokens = 8192 # vLLM default for the OpenAI server on H200, vllm/engine/arg_utils.py:3054-3058
+max_decode_batch = 1024 # default max_num_seqs, vllm/engine/arg_utils.py:3054-3062
+raised_prefill = true
+command = '''vllm serve deepseek-ai/DeepSeek-V4.1-Flash-1017 --tokenizer-mode deepseek_v41 --tensor-parallel-size 4 --engram-config '{"cpu_offload":true}' --mm-encoder-tp-mode data'''
+source = "https://recipes.vllm.ai/deepseek-ai/DeepSeek-V4.1-Flash/hw/h200.json (recipe vllm-project/vllm@2dc980f2ca23 recipes/models/deepseek-ai/DeepSeek-V4.1-Flash.yaml, date_updated 2026-11-30)"
+
+[[deployment]]
+id = "glm53-vllm"
+model = "glm53"
+engine = "vllm"
+engine_version = "0.35.0"
+strategy = "single_node_tp (site default)"
+setup = "H200 x8, TP8, FP8 KV cache"
+spec_decoding = "off (opt-in)"
+max_prefill_tokens = 8192 # vllm/engine/arg_utils.py:3054-3058
+max_decode_batch = 1024 # default max_num_seqs, vllm/engine/arg_utils.py:3054-3062
+raised_prefill = true
+command = "vllm serve zai-org/GLM-5.3 --tokenizer-mode glm5_next --max-model-len 262144 --tensor-parallel-size 8 --kv-cache-dtype fp8"
+source = "https://recipes.vllm.ai/zai-org/GLM-5.3/hw/h200.json (recipe vllm-project/vllm@2dc980f2ca23 recipes/models/zai-org/GLM-5.3.yaml, date_updated 2026-10-19)"
+
+[[deployment]]
+id = "glm53flash-vllm"
+model = "glm53flash"
+engine = "vllm"
+engine_version = "0.35.0"
+strategy = "single_node_tp (site default)"
+setup = "H200 x8, TP8"
+spec_decoding = "off (opt-in)"
+max_prefill_tokens = 8192 # vllm/engine/arg_utils.py:3054-3058
+max_decode_batch = 1024 # default max_num_seqs, vllm/engine/arg_utils.py:3054-3062
+raised_prefill = true
+command = "vllm serve zai-org/GLM-5.3-Flash --tokenizer-mode glm5_next --tensor-parallel-size 8 --disable-flashinfer-autotune"
+source = "https://recipes.vllm.ai/zai-org/GLM-5.3-Flash/hw/h200.json (recipe vllm-project/vllm@2dc980f2ca23 recipes/models/zai-org/GLM-5.3-Flash.yaml, date_updated 2026-11-24)"
+
+[[deployment]]
+id = "kimik3-vllm"
+model = "kimik3"
+engine = "vllm"
+engine_version = "0.35.0"
+strategy = "multi_node_tp (site default for 2 nodes)"
+setup = "H200 x16 (2 nodes), TP16, Marlin MoE, FlashMLA"
+spec_decoding = "off (opt-in)"
+max_prefill_tokens = 4096 # --max-num-batched-tokens 4096
+max_decode_batch = 5 # --max-num-seqs 5
+raised_prefill = false # the recipe lowers both limits to fit H200 memory
+command = "vllm serve moonshotai/Kimi-K3 --trust-remote-code --tensor-parallel-size 16 --nnodes 2 --max-num-seqs 5 --max-model-len 32768 --moe-backend marlin --disable-custom-all-reduce --disable-flashinfer-autotune --max-num-batched-tokens 4096 --attention-backend FLASHMLA (env VLLM_USE_V2_MODEL_RUNNER=1)"
+source = "https://recipes.vllm.ai/moonshotai/Kimi-K3/hw/h200.json (recipe vllm-project/vllm@2dc980f2ca23 recipes/models/moonshotai/Kimi-K3.yaml, date_updated 2026-11-24)"
+
+[[deployment]]
+id = "dsv41flash-sglang-ll"
+model = "dsv41flash"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "low-latency"
+setup = "H200 x8, TP8 EP8"
+spec_decoding = "off (no DSpark cell on H200)"
+max_prefill_tokens = 8192 # SGLang default for H200, python/sglang/srt/arg_groups/memory_hook.py:150-157
+max_decode_batch = 256 # python/sglang/srt/arg_groups/deepseek_v4_hook.py:192-196
+raised_prefill = true
+command = "sglang serve --model-path deepseek-ai/DeepSeek-V4.1-Flash --trust-remote-code --tp 8 --ep-size 8 --mem-fraction-static 0.8 --attention-backend dsv4 --moe-runner-backend flashinfer_mxfp4 --cuda-graph-max-bs-decode 64"
+source = "sglang v1.0.0 docs/src/snippets/configs/deepseek-ai/deepseek-v4_1.jsx:225-244 (verified)"
+
+[[deployment]]
+id = "dsv41flash-sglang-ht"
+model = "dsv41flash"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "high-throughput"
+setup = "H200 x8, TP8 EP8"
+spec_decoding = "off"
+max_prefill_tokens = 8192 # memory_hook.py:150-157
+max_decode_batch = 256 # python/sglang/srt/arg_groups/deepseek_v4_hook.py:192-196
+raised_prefill = true
+command = "sglang serve --model-path deepseek-ai/DeepSeek-V4.1-Flash --trust-remote-code --tp 8 --ep-size 8 --mem-fraction-static 0.8 --attention-backend dsv4 --moe-runner-backend flashinfer_mxfp4 --max-running-requests 256 --cuda-graph-max-bs-decode 64"
+source = "sglang v1.0.0 docs/src/snippets/configs/deepseek-ai/deepseek-v4_1.jsx:245-265 (verified)"
+
+[[deployment]]
+id = "glm53-sglang-ll"
+model = "glm53"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "low-latency"
+setup = "H200 x8, TP8"
+spec_decoding = "EAGLE (MTP layer), 5 steps, top-k 1, 6 draft tokens"
+max_prefill_tokens = 8192 # memory_hook.py:150-157
+max_decode_batch = 48 # EAGLE sets --max-running-requests 48 when unset, python/sglang/srt/arg_groups/speculative_hook.py:1279-1284
+raised_prefill = true
+command = "sglang serve --model-path zai-org/GLM-5.3 --tp 8 --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6 --mem-fraction-static 0.8"
+source = "sglang v1.0.0 docs/src/snippets/configs/zai-org/glm-5.3.jsx:584-599 (verified)"
+
+[[deployment]]
+id = "glm53-sglang-ht"
+model = "glm53"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "high-throughput"
+setup = "H200 x8, TP8 with attention DP8 (attention-TP 1), DeepEP"
+spec_decoding = "EAGLE (MTP layer), 1 step, top-k 1, 2 draft tokens"
+max_prefill_tokens = 4096 # --chunked-prefill-size 32768 divided by attention DP 8, python/sglang/srt/arg_groups/parallel_hook.py:390-394
+max_decode_batch = 32 # --max-running-requests 256 split over attention DP 8, python/sglang/srt/mem_cache/kv_cache_configurator.py:3404-3406
+raised_prefill = false # the cell's per-GPU limit already comes from an explicit 32768
+command = "sglang serve --model-path zai-org/GLM-5.3 --tp 8 --attn-dp-size 8 --moe-a2a-backend deepep --speculative-algorithm EAGLE --speculative-num-steps 1 --speculative-eagle-topk 1 --speculative-num-draft-tokens 2 --mem-fraction-static 0.85 --chunked-prefill-size 32768 --max-running-requests 256"
+source = "sglang v1.0.0 docs/src/snippets/configs/zai-org/glm-5.3.jsx:600-621 (verified)"
+
+[[deployment]]
+id = "glm53flash-sglang-ll"
+model = "glm53flash"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "low-latency"
+setup = "H200 x8, TP8 EP8, BF16 KV cache, TileLang DSA"
+spec_decoding = "EAGLE (MTP layer), 5 steps, top-k 1, 6 draft tokens"
+max_prefill_tokens = 8192 # memory_hook.py:150-157
+max_decode_batch = 48 # EAGLE sets --max-running-requests 48 when unset, python/sglang/srt/arg_groups/speculative_hook.py:1279-1284
+raised_prefill = true
+command = "sglang serve --model-path zai-org/GLM-5.3-Flash --tp-size 8 --ep-size 8 --mem-fraction-static 0.75 --dsa-prefill-backend tilelang --dsa-decode-backend tilelang --kv-cache-dtype bfloat16 --moe-runner-backend deep_gemm --speculative-algorithm EAGLE --speculative-num-steps 5 --speculative-eagle-topk 1 --speculative-num-draft-tokens 6"
+source = "sglang v1.0.0 docs/src/snippets/configs/zai-org/glm-5.3-flash.jsx:1303-1329 (verified)"
+
+[[deployment]]
+id = "glm53flash-sglang-ht"
+model = "glm53flash"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "high-throughput"
+setup = "H200 x8, TP8 EP8, BF16 KV cache, TileLang DSA"
+spec_decoding = "off"
+max_prefill_tokens = 8192 # memory_hook.py:150-157
+raised_prefill = true
+command = "sglang serve --model-path zai-org/GLM-5.3-Flash --tp-size 8 --ep-size 8 --dsa-prefill-backend tilelang --dsa-decode-backend tilelang --kv-cache-dtype bfloat16 --moe-runner-backend deep_gemm --mamba-full-memory-ratio 0.9"
+source = "sglang v1.0.0 docs/src/snippets/configs/zai-org/glm-5.3-flash.jsx:1330-1352 (verified)"
+
+[[deployment]]
+id = "kimik3-sglang-ll"
+model = "kimik3"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "low-latency (balanced has the same flags on H200)"
+setup = "H200 x16 (2 nodes), TP16 EP16, Marlin MoE, FlashMLA decode, symmetric memory"
+spec_decoding = "DSPARK, 7 draft tokens (on by default: the Spec Decode toggle defaults to dspark and layers onto every H200 cell)"
+max_prefill_tokens = 8192 # memory_hook.py:150-157
+max_decode_batch = 48 # DSPARK sets --max-running-requests 48 when unset, python/sglang/srt/arg_groups/speculative_hook.py:867-875
+raised_prefill = true
+command = "sglang serve --model-path moonshotai/Kimi-K3 --trust-remote-code --tp-size 16 --ep-size 16 --moe-runner-backend marlin --decode-attention-backend flashmla --enable-symm-mem --mem-fraction-static 0.85 --speculative-algorithm DSPARK --speculative-draft-model-path RadixArk/Kimi-K3-DSpark --speculative-dspark-block-size 7 --enable-linear-replayssm-spec"
+source = "sglang v1.0.0 docs/src/snippets/configs/moonshotai/kimi-k3.jsx:1434-1484, Spec Decode toggle :292-294 and :332-353 (H200 cells marked final verification in progress)"
+
+[[deployment]]
+id = "kimik3-sglang-ht"
+model = "kimik3"
+engine = "sglang"
+engine_version = "1.0.0"
+strategy = "high-throughput"
+setup = "H200 x32 (4 nodes), TP32 EP32, Marlin MoE, FlashMLA decode, symmetric memory"
+spec_decoding = "DSPARK, 7 draft tokens (on by default: the Spec Decode toggle defaults to dspark and layers onto every H200 cell)"
+max_prefill_tokens = 8192 # memory_hook.py:150-157
+max_decode_batch = 48 # DSPARK sets --max-running-requests 48 when unset, python/sglang/srt/arg_groups/speculative_hook.py:867-875
+raised_prefill = true
+command = "sglang serve --model-path moonshotai/Kimi-K3 --trust-remote-code --tp-size 32 --ep-size 32 --moe-runner-backend marlin --decode-attention-backend flashmla --enable-symm-mem --mem-fraction-static 0.90 --mamba-radix-cache-strategy extra_buffer_lazy --dist-timeout 3600 --speculative-algorithm DSPARK --speculative-draft-model-path RadixArk/Kimi-K3-DSpark --speculative-dspark-block-size 7 --enable-linear-replayssm-spec"
+source = "sglang v1.0.0 docs/src/snippets/configs/moonshotai/kimi-k3.jsx:1485-1518, Spec Decode toggle :292-294 and :332-353 (H200 cells marked final verification in progress)"

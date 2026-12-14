@@ -1,0 +1,62 @@
+# chunk_kda_bf16: definition read by etude. Checked by `etude check chunk_kda_bf16`.
+id = "chunk_kda_bf16"
+display_name = "KDA prefill (chunked)"
+model_slot = "linear_attention.kda"
+summary = "One KDA layer's chunked core in a prefill step over whole sequences: decay gate, beta, L2 normalisation of q and k, and the chunked delta rule, each sequence starting from its slot of the recurrent-state pool and writing its final state back."
+dtype = "bf16"
+models = ["glm53flash", "kimik3"]
+# Tokens of one sequence depend on every earlier one through the state; only sequences are
+# independent of each other.
+token_independent = false
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling).
+precision_class = "reduction"
+# Expected primary hardware resource (reports also compute per-(case, chip) dynamic resource):
+# the chunked form does about 140 kFLOP per token and head in matrix multiplies of chunk x
+# head_dim tiles, about 102-112 FLOP per byte moved: above H20-3e's balance point (31).
+# Its chunks of one sequence run one after another, so with few sequences and heads a card
+# may not fill (see shapes.md).
+dominant_resource = "tensor_core"
+
+[semantics]
+formula = "q, k, v = split(qkv); g = -5*sigmoid(exp(A_log)*(g_raw + dt_bias)); beta = sigmoid(b_raw); q, k = l2norm(q, k, eps 1e-6), q *= head_dim**-0.5; per sequence from S = ssm_state[slot] ([H, V, K]), per token: S *= exp(g); v' = (v - S k) * beta; S += v' k^T; o = S q; ssm_state[slot] = S at the sequence's end; accumulate in fp32, output bf16; chunking is the implementation's choice; slots not named by state_indices (slot 0, the engines' null slot, among them) are left untouched"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "vLLM v0.35.0 on SM90, GLM-5.3-Flash and Kimi K3: the prefill branch gathers each sequence's initial state from the pool (gather_initial_states), calls FlashKDA (torch.ops._flashkda_C.fwd: the gate from the raw input, A_log, dt_bias and lower_bound, sigmoid beta, the L2 norms and the chunked delta rule, chunks of 16) and writes the final states back (scatter_states for GLM-5.3-Flash, index_put_ for Kimi K3) (vllm/models/glm5next/common/kda.py:688-757, 1344-1407; vllm/models/kimi_k3/nvidia/kda.py:399-442, 1388-1459, 1562-1564; FlashKDA a32181e, pinned by cmake/external_projects/flashkda.cmake); FlashKDA is the default prefill backend at capability 9, head_dim 128, bf16 and a lower bound set (glm5next/common/kda.py:160-200)",
+  "SGLang v1.0.0 on SM90: TritonKDAKernel.extend calls chunk_kda with the state pool and initial_state_indices, the raw gate with A_log, dt_bias and lower_bound, raw beta and use_qk_l2norm_in_kernel: l2norm_fwd on q and k, the gate with its chunk-local cumsum and sigmoid beta, the intra-chunk kernels, the inter-chunk state propagation writing the final state into the pool, the output (python/sglang/srt/layers/attention/linear/kernels/kda_triton.py:227-283; python/sglang/kernels/ops/attention/fla/kda.py:1044-1211), chunks of 64; the prefill backend is triton on SM90 (python/sglang/srt/layers/attention/linear/kda_backend.py:78-100)",
+  "GLM-5.3-Flash config.json linear_attn_config: 64 heads, head_dim 128, gate_lower_bound -5.0; Kimi K3 config.json: 96 heads, the same head_dim and bound",
+]
+notes = "Prefill only, between the short convolution (causal_conv1d_bf16) and the gated RMSNorm (gated_rms_norm_bf16), both other operators. vLLM also hands a mixed step's decode rows to this call as one-token sequences; the shapes here are prefill steps (see shapes.md)."
+
+[io]
+inputs = [
+  "qkv",
+  "g_raw",
+  "b_raw",
+  "ssm_state",
+  "a_log",
+  "dt_bias",
+  "state_indices",
+  "cu_seqlens",
+]
+weights = ["a_log", "dt_bias"]
+outputs = ["core_out"]
+mutates = ["ssm_state"]
+
+# The state is a pool of N + 1 slots; state_indices names each sequence's (1..N). Slot 0 is the
+# null slot vLLM reserves. Only the named slots are judged and counted in the bytes; slot 0
+# must come back bitwise unchanged.
+[io.pools]
+ssm_state = "state_indices"
+
+[precision]
+# Judged by the reduction standard at the output dtype's thresholds; this
+# operator declares none of its own. The written slots of the pool are an output too, fp32
+# at fp32's thresholds.
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"
+# No baseline ruler: every implementation is a chunked form on the tensor cores with fp32
+# accumulation, which the CPU reference can follow (reference.py; measured on H20, shapes.md).
+same_precision = "bench"
+same_precision_reason = "A chunked implementation feeds its matrix multiplies bf16 operands. The token-by-token fp32 recurrence is nearer the golden than any such implementation: SGLang's Triton chunk_kda fails the standard against it on these roundings alone (on H20, 2026-12-12: every case and distribution tried, 2048 and 8192 tokens). Against Bench, the same chunked form rounding those operands, it passes 37 of the 39 case x distribution pairs (H20, the same day), its error at Bench's own; the two misses are a few cancellation-region elements in the two 8 x 1024 basic cases (13 against Bench's 3, 5 against 1). Those counts are single digits and go either way across the basic cases (1 against 3, 11 against 21 too); where they are large, on the boundary and outlier inputs, SGLang's are 0.96 to 1.17 times Bench's, so the CPU reference keeps up with the tensor cores and a baseline ruler buys nothing: the same records rejudged against SGLang's own statistics pass the portable PyTorch on 35 pairs instead of 39. vLLM's FlashKDA, which rounds the carried state itself to bf16, passes 18, none of its cases whole, by either measure. Bench rounds there and keeps the carried state fp32."
