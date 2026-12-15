@@ -8,6 +8,7 @@ from __future__ import annotations
 
 import ast
 import json
+import math
 import pathlib
 from typing import Any
 
@@ -56,10 +57,18 @@ def _reference_precision(op: Any, case: dict[str, Any]) -> tuple[str, bool, str]
     accumulate in the precision operator.toml declares, never in the working precision
     itself (that would widen what the same-precision reference tolerates), and it must meet
     the standard's thresholds against its own fp64 golden: overall, or, where outputs near
-    zero send the standard to its three regions (a GEMM's sums cancel), in the normal region
-    on the thresholds themselves. There the standard's fallback compares with the
-    same-precision reference, and in the small-value and cancellation regions it only counts
-    against it: the reference set against itself passes those whatever it does.
+    zero send the standard to its three regions (a GEMM's sums cancel), in the normal region.
+    There the standard's fallback compares with the same-precision reference, and in the
+    small-value and cancellation regions it only counts against it: the reference set against
+    itself passes those whatever it does.
+
+    How much of the normal region the reference must carry depends on which reference the
+    operator is judged by. Judged against a CPU reference (`same_precision = "cpu"` or
+    `bench`, both of which run here), it is the yardstick: both its mean and its maximum
+    relative error meet the thresholds there, or the item fails. Judged against a ruler
+    (`baseline`), the baseline card is the yardstick and only the mean is required; the
+    maximum is reported and left to the ruler, because an output where the sums cancel has
+    no relative error any reference precision pins down.
 
     Only outputs narrower than the accumulation are held to the thresholds. An output in the
     accumulation precision itself (an fp32 GEMM output summed in fp32) carries the
@@ -82,6 +91,7 @@ def _reference_precision(op: Any, case: dict[str, Any]) -> tuple[str, bool, str]
     except EtudeError as e:
         return item, False, str(e)
     model = op.reference.Model(**case["init"])
+    leaned: list[str] = []  # distributions whose maximum the ruler is left to carry
     for dist in getattr(op.inputs, "DISTRIBUTIONS", ()):
         inp = op.make_inputs(case, dist, 1234, "cpu")
         # copy=True: an input already in the accumulation precision (KDA's fp32 state) would
@@ -121,11 +131,39 @@ def _reference_precision(op: Any, case: dict[str, Any]) -> tuple[str, bool, str]
             if len(names := precision.output_names(op)) == len(same)
             else (),
         )
-        if res["verdict"] != "pass" or any(
-            o.get("basis") == "three_way" and "mare_ratio" in o["normal"] for o in res["outputs"]
-        ):
+        if res["verdict"] != "pass":
             return item, False, f"{dist}: the reference misses the thresholds against its golden"
-    return item, True, f"accumulates in {name}"
+        for o in res["outputs"]:
+            nrm = o.get("normal") or {}
+            if o.get("basis") != "three_way" or "mare_ratio" not in nrm:
+                continue
+            # The standard fell back to the ratio in the normal region: the reference's own
+            # maximum relative error is over the threshold there. Which reference the
+            # operator is judged by decides whether that disqualifies it.
+            #
+            # Judged against a CPU reference (`same_precision = "cpu"`, or `bench` where
+            # reference.py's Bench stands in for it), that reference is the yardstick and
+            # has to meet the thresholds itself. Judged against a ruler recorded on the
+            # baseline card (`baseline`, with operator.toml saying why), the
+            # yardstick is that card, and this item asks only that the reference be sound:
+            # its mean relative error in the normal region at the threshold, the maximum
+            # left to the ruler. An output where the sums cancel is not pinned to a relative
+            # error by any reference precision -- fp64 and fp32 disagree there however
+            # carefully both are computed -- so requiring it would bar such an operator
+            # rather than improve its reference. The mean still catches a reference that is
+            # merely wrong, which is what this item is for.
+            if op.same_precision != "baseline" or not nrm.get("mere", math.inf) < o["threshold"]:
+                return (
+                    item,
+                    False,
+                    f"{dist}: the reference misses the thresholds against its golden",
+                )
+            leaned.append(
+                f"{case['id']} {dist}: normal-region MERE {nrm['mere']:.1e} < "
+                f"{o['threshold']:.1e}, MARE {nrm['mare']:.3g} left to the ruler"
+            )
+    detail = f"accumulates in {name}"
+    return item, True, f"{detail}; {'; '.join(leaned)}" if leaned else detail
 
 
 def firsts_of(cases: list[dict[str, Any]]) -> list[dict[str, Any]]:
@@ -164,10 +202,16 @@ def _bench_reference(op: Any, case: dict[str, Any]) -> tuple[str, bool, str]:
 
 
 def _pool_problems(op: Any, case: dict[str, Any]) -> list[str]:
-    """`[io.pools]`: each pool names an integer index input; the index
-    names distinct slots and leaves at least one out, so the unwritten-slot check has
-    something to hold; a token-independent operator permutes the index with its rows, never
-    the pool; and the reference itself leaves the other slots as they were."""
+    """`[io.pools]`: each pool names an integer index input; a token-independent operator
+    permutes the index with its rows, never the pool; and the reference itself leaves the
+    slots it does not name as they were.
+
+    A pool the call writes (`io.mutates`) carries three more rules, because its slots are
+    other requests' state: the index is one slot per row, it names each slot once, and it
+    leaves at least one out, so the unwritten-slot check has something to hold. A read-only
+    pool is a bank the call picks from -- an expert's weights, read by every row routed to
+    it -- where sharing a slot is the ordinary case and naming them all is allowed. Either
+    way an index below zero names no slot: engines pad an unused choice that way."""
     from maestro_etude import precision
 
     probs = []
@@ -178,14 +222,19 @@ def _pool_problems(op: Any, case: dict[str, Any]) -> list[str]:
             probs.append(f"{pool} = {idx}: both must be io.inputs")
             continue
         i, t = inp.get(idx), inp.get(pool)
-        if not isinstance(i, torch.Tensor) or i.is_floating_point() or i.dim() != 1:
-            probs.append(f"{idx}: a pool index is a 1-D integer tensor")
+        written = pool in op.mutates
+        if not isinstance(i, torch.Tensor) or i.is_floating_point():
+            probs.append(f"{idx}: a pool index is an integer tensor")
             continue
-        if len(set(i.tolist())) != i.numel():
+        if written and i.dim() != 1:
+            probs.append(f"{idx}: the index of a written pool is 1-D, one slot a row")
+            continue
+        named = i[i >= 0]  # below zero names no slot
+        if written and len(set(named.tolist())) != named.numel():
             probs.append(f"{idx}: names a slot twice")
-        if i.numel() and (int(i.min()) < 0 or int(i.max()) >= t.shape[0]):
+        if named.numel() and int(named.max()) >= t.shape[0]:
             probs.append(f"{idx}: a slot outside {pool}'s {t.shape[0]}")
-        elif i.numel() >= t.shape[0]:
+        elif written and named.numel() >= t.shape[0]:
             probs.append(f"{pool}: every slot is named, none is left to stay unchanged")
         if op.token_independent and (idx not in op.tokens or pool in op.tokens):
             probs.append(f"io.tokens must name {idx} and not {pool}: rows move with their slots")
@@ -330,7 +379,8 @@ def check_operator(
             def counted(name: str, v: Any, inp: dict[str, Any] = inp) -> int:
                 if name not in op.pools or not isinstance(v, torch.Tensor):
                     return nbytes(v)
-                used = int(torch.unique(inp[op.pools[name]]).numel())
+                idx = inp[op.pools[name]]
+                used = int(torch.unique(idx[idx >= 0]).numel())  # below zero names no slot
                 return v[0].numel() * v.element_size() * used if v.shape[0] else 0
 
             qr = sum(counted(k, v) for k, v in inp.items())
@@ -352,7 +402,10 @@ def check_operator(
         if op.meta.get("precision_class") == "reduction":
             results = [_reference_precision(op, c) for c in firsts_of(cases)]
             bad_r = [r for r in results if not r[1]]
-            add(*(bad_r[0] if bad_r else results[0]))
+            # One row for the item, so a case that leaned on the ruler has to win it over a
+            # plain pass: its detail is the longer one, and silence there would be the thing
+            # this row exists to prevent.
+            add(*(bad_r[0] if bad_r else max(results, key=lambda r: len(r[2]))))
             if op.same_precision == "bench":
                 results = [_bench_reference(op, c) for c in firsts_of(cases)]
                 bad_r = [r for r in results if not r[1]]

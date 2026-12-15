@@ -53,8 +53,16 @@ def test_the_fp8_block_gemm_passes_automatic_checks_with_its_quantized_weight():
     ]
 
 
-def _pooled(reference: str, *, indices=None, slots: int | None = None, tokens=("x", "i")):
-    """A fake operator with a state pool `s` addressed by the index input `i`."""
+def _pooled(
+    reference: str,
+    *,
+    indices=None,
+    slots: int | None = None,
+    tokens=("x", "i"),
+    written: bool = True,
+):
+    """A fake operator with a pool `s` addressed by the index input `i`. `written=False`
+    makes it a read-only bank the call picks from, as a MoE layer's expert weights are."""
     import types
 
     import torch
@@ -78,8 +86,9 @@ def _pooled(reference: str, *, indices=None, slots: int | None = None, tokens=("
         inputs=types.SimpleNamespace(DISTRIBUTIONS=("basic",)),
         make_inputs=make_inputs,
         outputs=["y"],
-        mutates=("s",),
+        mutates=("s",) if written else (),
         pools={"s": "i"},
+        same_precision="cpu",
         tokens=tokens,
         token_independent=True,
     )
@@ -276,6 +285,7 @@ def test_the_accumulation_check_takes_scalar_inputs_and_matching_nans(monkeypatc
         outputs=["y"],
         mutates=(),
         pools={},
+        same_precision="cpu",
     )
     item, ok, detail = _reference_precision(op, {"init": {}})
     assert ok, detail
@@ -330,6 +340,7 @@ def test_the_reference_check_hands_each_run_its_own_state():
         outputs=["y"],
         mutates=("s",),
         pools={},
+        same_precision="cpu",
     )
     item, ok, detail = _reference_precision(op, {"init": {}})
     assert ok, detail
@@ -365,6 +376,7 @@ def _gemm_reference(error: float = 0.0, out_fp32: bool = False, inputs=None):
         outputs=["y"],
         mutates=(),
         pools={},
+        same_precision="cpu",
     )
 
 
@@ -434,3 +446,94 @@ def test_no_operator_may_loosen_the_row_permutation_check(tmp_path, monkeypatch)
     )
     row = next(r for r in check_operator("rms_norm_bf16") if r["item"] == item)
     assert row["ok"] is False and "no longer reads" in row["detail"]
+
+
+READ_ONLY_POOL = """
+class Model(nn.Module):
+    def forward(self, x, s, i):
+        picked = s[i.long().clamp(min=0)]
+        if picked.dim() == 3:
+            picked = picked.sum(1)
+        return x * 0.5 + picked
+"""
+
+PADDED_POOL = """
+class Model(nn.Module):
+    def forward(self, x, s, i):
+        named = i.long() >= 0
+        j = i.long()[named]
+        s.index_copy_(0, j, s.index_select(0, j) * 0.5 + x[named])
+        return x * 2.0
+"""
+
+NARROW_OUT = """
+class Model(nn.Module):
+    def forward(self, x, s, i):
+        i = i.long()
+        s.index_copy_(0, i, s.index_select(0, i) * 0.5 + x)
+        return (x * 2.0).to(torch.bfloat16)
+"""
+
+
+def test_a_read_only_pool_may_share_slots_and_name_every_one():
+    """An expert bank is read, not written: rows routed to the same expert name the same
+    slot, a row names several at once, and a call may touch all of them. The rules that
+    hold for a written pool -- one slot a row, each named once, one left out -- are about
+    other requests' state, and a bank has none."""
+    from maestro_etude.checklist import _pool_problems
+
+    two_d = [[0, 1], [1, 2], [2, 3], [3, 0]]
+    assert _pool_problems(_pooled(READ_ONLY_POOL, indices=two_d, written=False), {"init": {}}) == []
+    every = _pooled(READ_ONLY_POOL, indices=[0, 1, 2, 3], slots=4, written=False)
+    assert _pool_problems(every, {"init": {}}) == []
+    # the same index under a written pool: its slots are state, and the rules come back
+    probs = _pool_problems(_pooled(POOLED, indices=two_d), {"init": {}})
+    assert any("1-D, one slot a row" in p for p in probs)
+
+
+def test_an_index_below_zero_names_no_slot():
+    """Engines pad an unused choice with -1 (a top-k wider than the experts a card holds).
+    It names no slot, so two of them are not a slot named twice, and -1 is not the last."""
+    from maestro_etude.checklist import _pool_problems
+
+    assert _pool_problems(_pooled(PADDED_POOL, indices=[-1, -1, 1, 2]), {"init": {}}) == []
+    bank = _pooled(READ_ONLY_POOL, indices=[[-1, 0], [-1, -1], [1, 2], [3, 3]], written=False)
+    assert _pool_problems(bank, {"init": {}}) == []
+
+
+def test_only_a_ruler_lets_the_reference_leave_its_maximum_behind(monkeypatch):
+    """When the standard falls back to the ratio in the normal region, who carries the
+    maximum depends on which reference judges the operator. A ruler on the baseline card
+    does (`same_precision = "baseline"`); a CPU reference is the yardstick itself and has
+    to meet the threshold, whether it is reference.py's Model (`cpu`) or its Bench
+    (`bench`)."""
+    from maestro_etude import checklist, precision
+
+    def fell_back(mere: float) -> dict:
+        return {
+            "verdict": "pass",
+            "outputs": [
+                {
+                    "name": "y",
+                    "basis": "three_way",
+                    "threshold": 1e-2,
+                    "normal": {"mare_ratio": 3.0, "mere": mere, "mare": 3e-2},
+                }
+            ],
+        }
+
+    def item(same_precision: str, mere: float = 1e-3):
+        monkeypatch.setattr(precision, "compare_reduction", lambda *a, **k: fell_back(mere))
+        op = _pooled(NARROW_OUT)
+        op.same_precision = same_precision
+        return checklist._reference_precision(op, {"id": "c", "init": {}})
+
+    _, ok, detail = item("baseline")
+    assert ok and "left to the ruler" in detail
+    for judged_on_the_cpu in ("cpu", "bench"):
+        _, ok, detail = item(judged_on_the_cpu)
+        assert not ok and "misses the thresholds" in detail
+    # A ruler carries the maximum, never the mean: a reference whose mean relative error
+    # in the normal region is itself over the threshold is merely wrong, and still fails.
+    _, ok, detail = item("baseline", mere=2e-2)
+    assert not ok and "misses the thresholds" in detail

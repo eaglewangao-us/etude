@@ -335,6 +335,29 @@ def test_a_slot_the_index_does_not_name_must_come_back_unchanged(tmp_path):
     assert res["reason"] == "wrote slots its index does not name: s: 1 slots"
 
 
+def test_an_index_below_zero_names_no_slot_to_hold_unchanged():
+    """A padded choice is -1, not the last slot: a run is not charged with the slot at the
+    end of the pool because the index ends in -1, and the slots it does name are exempt
+    however the index is shaped."""
+    import types
+
+    import torch
+
+    op = types.SimpleNamespace(pools={"s": "i"})
+    before = {
+        "s": torch.arange(5 * 2, dtype=torch.float32).reshape(5, 2),
+        "i": torch.tensor([[-1, 0], [1, -1]], dtype=torch.int32),
+    }
+    after = {"s": before["s"].clone(), "i": before["i"]}
+    assert precision.unwritten_slots_changed(op, before, after) == []
+
+    after["s"][0] = -1.0  # a slot the index names: its own request's state
+    assert precision.unwritten_slots_changed(op, before, after) == []
+
+    after["s"][4] = -1.0  # the last slot, which -1 does not name
+    assert precision.unwritten_slots_changed(op, before, after) == ["s: 1 slots"]
+
+
 def test_writing_an_input_the_operator_does_not_declare_fails(tmp_path):
     """vLLM's convolution update writes its output over its input unless given `out`: right
     once, but the timed calls would each start from the previous call's output."""

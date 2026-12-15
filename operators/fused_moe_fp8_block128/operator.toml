@@ -1,0 +1,76 @@
+# fused_moe_fp8_block128: definition read by etude. Fields are checked by
+# `etude check fused_moe_fp8_block128`.
+id = "fused_moe_fp8_block128"
+display_name = "Fused MoE, FP8 block-scaled experts (128x128)"
+model_slot = "moe.experts"
+summary = "The routed-expert computation of one MoE layer: rows arrive with their routing already decided, are quantized per token in groups of 128, run through each expert's gate_up and down GEMMs against the FP8 e4m3 weights and 128x128 block scales as stored in the checkpoint, with SwiGLU and a second quantization between them, and are summed into the output by their routing weights. bf16 in, bf16 out."
+dtype = "fp8"
+models = ["glm53", "glm53flash"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling). The output
+# is bf16 real values, so it is compared like any other reduction, at the bf16 thresholds.
+precision_class = "reduction"
+# Expected primary hardware resource. Prefill is the tensor cores' and carries the operator's
+# time; the decode shapes are the opposite extreme -- tens of rows against a bank of experts,
+# where reading the weights is everything -- and the report gives each (case, chip) its own
+# measured resource, so this field names only what the operator is mostly about.
+dominant_resource = "tensor_core"
+
+[semantics]
+formula = "for each row t and each of its slots j with topk_ids[t, j] = e >= 0: xq, xs = per-token group-128 quantization of x[t] to e4m3 in fp32 (scale = amax/448, saturating); g = blockgemm(xq, xs, w13[e], w13_scale[e]) [2I]; a = swiglu(g) = clamp(g[:I], max=L) * sigmoid(clamp(g[:I], max=L)) * clamp(g[I:], -L, L), L = swiglu_limit or no clamp; aq, as = the same quantization of a; y[t] += topk_weights[t, j] * blockgemm(aq, as, w2[e], w2_scale[e]); blockgemm multiplies each 128-wide slice's dot product by the row scale and the weight block scale, accumulating in fp32; output bf16"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "vLLM v0.35.0 on SM90, GLM-5.3 and GLM-5.3-Flash: the FP8 MoE method's apply takes the hidden states with topk_weights and topk_ids already chosen and an optional shared expert, and on Hopper with block-scaled FP8 and ep_size 1 dispatches the routed experts to the Triton fused_moe kernel twice, with moe_align_block_size, per_token_group_fp8_quant, the SwiGLU activation and moe_sum around them (vllm/model_executor/layers/quantization/fp8.py:875-898; vllm/model_executor/layers/fused_moe/)",
+  "SGLang v1.0.0 on SM90: the MoE layer runs the same sequence, the Triton fused_moe kernel where the runner resolves to Triton and DeepGEMM's grouped FP8 GEMMs (masked or contiguous, chosen per call by the memory budget) where --moe-runner-backend deep_gemm is set",
+  "The clamped activation: GLM-5.3-Flash's config sets swiglu_limit 10.0 and the engines clamp gate from above and up from both sides before the product, alpha 1 and beta 0; GLM-5.3 sets none and gets the plain SwiGLU (zai-org/GLM-5.3-Flash config.json; vllm/model_executor/layers/activation.py:205-241)",
+  "The routing weights' scale: both configs set routed_scaling_factor 2.5 and the engines fold it into the top-k weights before the experts run",
+  "The checkpoint's format: GLM-5.3 and GLM-5.3-Flash store quantization_config fmt e4m3, weight_block_size [128, 128], activation_scheme dynamic, and neither engine rewrites the expert weights at load time on SM90",
+]
+notes = """\
+Where the call begins and ends is the engines' own boundary, one level below the MoE \
+module: the routing decision arrives made, and the shared expert and the gate GEMM are \
+outside. Both are separate call sites of operators already here (gemm_fp8_block128, \
+gemm_bf16), so taking the module's whole forward instead would time them twice and would \
+measure a different mixture in every deployment. One shape set is the exception and says so \
+in shapes.md: SGLang's low-latency GLM-5.3 cell welds the shared expert into the bank as \
+expert 256, where it cannot be separated from the routed ones. Expert-parallel deployments \
+are replayed as the card actually sees them -- the experts it holds, the rows that reach \
+it -- with the all-to-all itself left out; it is a communication operator, and a card under \
+test runs this operator alone. A routing id below zero names no expert, which is how a row's \
+choices that belong to another card arrive. vLLM's default rounding of the MoE activation \
+scales to powers of two on SM90 is not reproduced here: it is that implementation's own \
+doing, and the error it adds is judged like any other."""
+
+[io]
+inputs = ["x", "topk_ids", "topk_weights", "w13", "w13_scale", "w2", "w2_scale"]
+weights = ["w13", "w13_scale", "w2", "w2_scale"]
+# inputs whose first dimension is the token dimension (permuted by the row-independence
+# check). A row carries its own routing, so its ids and weights move with it.
+tokens = ["x", "topk_ids", "topk_weights"]
+outputs = ["y"]
+mutates = []
+
+# The expert bank is a pool: a call reads only the experts its routing names, and which ones
+# those are changes with the shape and the distribution. Only the named slots count as read.
+[io.pools]
+w13 = "topk_ids"
+w13_scale = "topk_ids"
+w2 = "topk_ids"
+w2_scale = "topk_ids"
+
+[precision]
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"
+# Judged against the baseline ruler, as gemm_fp8_block128 is and for the same reason.
+same_precision = "baseline"
+same_precision_reason = """\
+Two tensor-core reductions per row with a quantization between them, so the gap the CPU \
+cannot follow is the same one gemm_fp8_block128 meets, and more of it: the accumulation \
+order of an fp8 kernel decides a cancelling dot product, the activation quantization makes \
+every term of the second GEMM uncertain by about 2.6e-2 before it starts, and the routing \
+weights then sum up to nine of those results. A straight fp32 chain on the CPU reproduces \
+none of that ordering, so judged against it the baseline card's own production path would \
+fail on its own work; step 3 asks instead: no worse than it. The ruler is recorded on the \
+baseline card from the engine path this operator's shapes come from."""

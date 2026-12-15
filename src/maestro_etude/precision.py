@@ -568,7 +568,8 @@ def unwritten_slots_changed(
     for k, idx_name in op.pools.items():
         a, b = _cpu(after[k]), _cpu(before[k])
         keep = torch.ones(b.shape[0], dtype=torch.bool)
-        keep[_cpu(before[idx_name]).to(torch.long)] = False
+        named = _cpu(before[idx_name]).to(torch.long).reshape(-1)
+        keep[named[named >= 0]] = False  # below zero names no slot, and -1 is not the last
         a, b = a[keep], b[keep]
         same = (a == b) | (torch.isnan(a) & torch.isnan(b)) if a.is_floating_point() else a == b
         bad = int((~same.reshape(same.shape[0], -1).all(dim=1)).sum()) if same.numel() else 0
