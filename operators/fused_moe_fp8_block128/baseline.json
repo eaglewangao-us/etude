@@ -3,7 +3,7 @@
  "operator": "fused_moe_fp8_block128",
  "files_sha256": {
   "reference.py": "1fcf74c40f835d8cc8aabe0b2b0999c5ad4f61691bc3462a9316d75c82e60d0d",
-  "inputs.py": "75e0825821faa312c6fd6095d6a13d291cc45fcbf3292d305823342dd07a7431"
+  "inputs.py": "6af64f65c373827b5c6422fef6aa8961a7fe33ef1743bc8f3852025417eb080f"
  },
  "standard": "etude reduction standard v1 (relative error, thresholds by output dtype)",
  "backend": "nvidia",
@@ -139,20 +139,20 @@
  "impl": {
   "name": "sglang/Fp8MoEMethod block128",
   "repo_path": "impls/nvidia/sglang/fused_moe_fp8_block128.py",
-  "sha256": "afea0bc0560bb180c5a451686833f4f86339a9ce5728041380c2bcb92b815104"
+  "sha256": "1c1b7738b5c58a1e49fca6ea66bb269401948b3fdfc5162d8b9cb7606ca70551"
  },
  "etude_version": "0.1.0.dev0",
  "run_ids": [
-  "20261215T061939Z-0b127547",
-  "20261215T061939Z-114b37b3",
-  "20261215T061939Z-353c59b2",
-  "20261215T061939Z-3a58a744",
-  "20261215T061939Z-6ce5eb77",
-  "20261215T061939Z-bb94d7e3",
-  "20261215T061939Z-d7dac338",
-  "20261215T061939Z-e3f844e8"
+  "20261215T142452Z-143c8306",
+  "20261215T142452Z-37cc00c7",
+  "20261215T142452Z-5756b0eb",
+  "20261215T142452Z-6f5b5a0a",
+  "20261215T142452Z-934a53e8",
+  "20261215T142452Z-c7eb303c",
+  "20261215T142452Z-ea297218",
+  "20261215T142452Z-f4abe863"
  ],
- "created_at": "2026-12-15T06:29:17+00:00",
+ "created_at": "2026-12-15T14:34:21+00:00",
  "entries": {
   "glm53-decode-ep32-t128/basic": {
    "seed": 1189598728,

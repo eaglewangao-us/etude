@@ -80,7 +80,7 @@ wrote 132 precision records to results/pytorch/precision.jsonl
 | `skinny_gemm_bf16` | BF16 小 M GEMM（decode） | 四个模型 | SGLang、vLLM | MetaX SGLang |
 | `gemm_fp8_block128` | FP8 块量化 GEMM（激活 1×128，权重 128×128） | GLM-5.3、GLM-5.3-Flash | SGLang、vLLM | — |
 | `gemm_w8a8_int8` | INT8 W8A8 GEMM（按通道权重、动态按 token 激活） | GLM-5.3 / Flash W8A8 | 仅 PyTorch | MetaX SGLang |
-| `fused_moe_fp8_block128` | FP8 块量化融合 MoE 专家层（权重 128×128 块、动态激活量化） | GLM-5.3、GLM-5.3-Flash | SGLang、vLLM | — |
+| `fused_moe_fp8_block128` | FP8 块量化融合 MoE 专家层（权重 128×128 块、动态激活量化） | GLM-5.3、GLM-5.3-Flash | SGLang、SGLang（DeepGEMM）、vLLM | — |
 | `chunk_kda_bf16` | KDA 分块 prefill（门控 delta rule） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 | `fused_recurrent_kda_bf16` | KDA decode 单步（短卷积、门控、L2 归一化、递推、门控 RMSNorm） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 

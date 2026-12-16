@@ -42,13 +42,16 @@ BLOCK = 128
 _PUBLISHED = False
 
 
-def _publish_runtime_context() -> None:
+def _publish_runtime_context(runner_backend: str = "auto") -> None:
     """Bring up the process-wide state a server has at startup, for one rank on one card.
 
-    Three things the MoE path reads and nothing outside an engine sets: SGLang's published
+    Four things the MoE path reads and nothing outside an engine sets: SGLang's published
     config (its Triton runner reads the `exec` namespace when it looks up a tuned kernel
-    config for the shape), the scheduler's global ServerArgs, and the parallel groups (the
-    kernel sequence asks the TP group whether its allocation is symmetric).
+    config for the shape), the scheduler's global ServerArgs, the MoE runtime flags that
+    `initialize_moe_config` seeds from what was published -- a server calls it once per
+    process after publish (python/sglang/srt/layers/moe/utils.py:556-580) -- and the
+    parallel groups (the kernel sequence asks the TP group whether its allocation is
+    symmetric).
 
     Published at tp/ep/pp = 1: the card under test replays one card's share of the
     deployment, and the parallelism that produced that share is in the shape, not here
@@ -56,8 +59,8 @@ def _publish_runtime_context() -> None:
     "dummy" is the model path SGLang's own kernel tests publish with, resolving without
     reading a checkpoint config, which a container with no network could not do anyway. The
     gloo backend is theirs too -- one rank communicates with nobody, and this only has to
-    answer the group's questions. Defaults otherwise: nothing here picks a kernel or changes
-    a backend, so the engine's own choices stay the ones being measured.
+    answer the group's questions. Defaults otherwise: `runner_backend` is the engine's own
+    "auto" unless a deployment pins one, so the engine's choices stay the ones measured.
     """
     global _PUBLISHED
     if _PUBLISHED:
@@ -69,13 +72,21 @@ def _publish_runtime_context() -> None:
         initialize_model_parallel,
         model_parallel_is_initialized,
     )
+    from sglang.srt.layers.moe.utils import initialize_moe_config
     from sglang.srt.runtime_context import SpawnRanks, publish, publish_role
     from sglang.srt.server_args import ServerArgs, set_global_server_args_for_scheduler
 
-    args = ServerArgs(model_path="dummy", tp_size=1, ep_size=1, pp_size=1)
+    args = ServerArgs(
+        model_path="dummy",
+        tp_size=1,
+        ep_size=1,
+        pp_size=1,
+        moe_runner_backend=runner_backend,
+    )
     set_global_server_args_for_scheduler(args)
     if publish_role() is None:
         publish(args, role="scheduler", ranks=SpawnRanks(world_rank=0))
+    initialize_moe_config()
     # A free port per process, not a fixed one: etude runs the cards of a host in parallel
     # processes, and a fixed port lets one of them bind and the rest fail with EADDRINUSE.
     # The rendezvous is this process talking to itself (world size 1), so any free port does.
@@ -100,6 +111,11 @@ def _publish_runtime_context() -> None:
 
 
 class Model(nn.Module):
+    # What `--moe-runner-backend` is published as. "auto" is the engine's own default, which
+    # is what this path measures; impls/nvidia/sglang-deepgemm pins the one two of the
+    # GLM-5.3-Flash deployments ask for (operators/deployments.toml).
+    RUNNER_BACKEND = "auto"
+
     def __init__(self, swiglu_limit: float | None = None) -> None:
         super().__init__()
         self.swiglu_limit = None if swiglu_limit is None else float(swiglu_limit)
@@ -123,7 +139,7 @@ class Model(nn.Module):
     ) -> None:
         """Build the layer, load the bank into it and build the runner, as a server does
         once at startup."""
-        _publish_runtime_context()
+        _publish_runtime_context(self.RUNNER_BACKEND)
         experts, gate_up, hidden = w13.shape
         inter = gate_up // 2
         layer = torch.nn.Module()

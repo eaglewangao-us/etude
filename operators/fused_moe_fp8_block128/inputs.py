@@ -158,9 +158,23 @@ def make_inputs(
     if dist == "basic":
         x = torch.randn((t, h), generator=g)
     elif dist == "outlier":
+        # etude's own choice of magnitudes, not a measured trace, and they are the shape of
+        # the activations rather than what sets how far the reference lands from the
+        # thresholds. Measured on H20-3e over six cases: taking the per-token factor from
+        # 256 down to 4, the per-channel one from 64 down to 1, or the weight bank's hot
+        # blocks from 32x down to uniform, each left the reference's own normal-region MERE
+        # in the same 13-17x-of-threshold band, and removing them moved it up rather than
+        # down (tp288 t32: 4.1x at 64, 14.0x with no channel outlier at all). A term that
+        # dominates its quantization group sets that group's scale and is carried exactly,
+        # lifting the sum clear of the error on the small terms beside it; terms of a like
+        # size are the harder case. So none of these three is why the ruler recorded for
+        # this distribution is wider than the one for `basic` -- what is left when all three
+        # are gone is the routing skew below, which is what the distribution is for.
         x = torch.randn((t, h), generator=g)
         ch = torch.randperm(h, generator=g)[: max(1, h // 100)]
         x[:, ch] *= 64.0
+        # Per token, so a per-token activation scale absorbs it exactly: this one widens the
+        # range the scales have to cover, and leaves the quantized values as they were.
         n_tok = max(1, t // 50) if t > 1 else 0
         if n_tok:
             x[torch.randperm(t, generator=g)[:n_tok]] *= 256.0

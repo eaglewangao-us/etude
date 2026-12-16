@@ -80,7 +80,7 @@ Every operator includes a portable pure-PyTorch implementation under `impls/port
 | `skinny_gemm_bf16` | Dense BF16 small-M GEMM (decode) | All 4 models | SGLang, vLLM | MetaX SGLang |
 | `gemm_fp8_block128` | FP8 block-quantized GEMM (act 1×128, wt 128×128) | GLM-5.3, GLM-5.3-Flash | SGLang, vLLM | — |
 | `gemm_w8a8_int8` | INT8 W8A8 GEMM (per-channel wt, dynamic per-token act) | GLM-5.3 / Flash W8A8 | PyTorch only | MetaX SGLang |
-| `fused_moe_fp8_block128` | FP8 block-quantized fused MoE experts (wt 128×128 blocks, dynamic act) | GLM-5.3, GLM-5.3-Flash | SGLang, vLLM | — |
+| `fused_moe_fp8_block128` | FP8 block-quantized fused MoE experts (wt 128×128 blocks, dynamic act) | GLM-5.3, GLM-5.3-Flash | SGLang, SGLang (DeepGEMM), vLLM | — |
 | `chunk_kda_bf16` | KDA chunked prefill (gated delta rule) | GLM-5.3-Flash, Kimi K3 | SGLang, vLLM | MetaX SGLang |
 | `fused_recurrent_kda_bf16` | KDA decode step (conv1d, gating, L2 norm, recurrence, gated RMSNorm) | GLM-5.3-Flash, Kimi K3 | SGLang, vLLM | MetaX SGLang |
 
