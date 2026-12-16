@@ -158,6 +158,9 @@ strategy = "high-throughput"
 setup = "H200 x8, TP8 EP8, BF16 KV cache, TileLang DSA"
 spec_decoding = "off"
 max_prefill_tokens = 8192 # memory_hook.py:150-157
+# No max_decode_batch: the cell sets no --max-running-requests and speculation is off, so the
+# limit comes from the KV pool (python/sglang/srt/mem_cache/kv_cache_configurator.py:3399-3401,
+# clamped to [2048, 4096] before the mamba cap) and never binds the decode tiers.
 raised_prefill = true
 command = "sglang serve --model-path zai-org/GLM-5.3-Flash --tp-size 8 --ep-size 8 --dsa-prefill-backend tilelang --dsa-decode-backend tilelang --kv-cache-dtype bfloat16 --moe-runner-backend deep_gemm --mamba-full-memory-ratio 0.9"
 source = "sglang v1.0.0 docs/src/snippets/configs/zai-org/glm-5.3-flash.jsx:1330-1352 (verified)"

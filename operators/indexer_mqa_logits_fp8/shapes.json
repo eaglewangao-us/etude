@@ -1,0 +1,3989 @@
+{
+ "shape_set": "public",
+ "note": "One scoring call of one sparse-attention indexer layer, per deployment row tier and context length; generated from the deployment table, not written by hand. See shapes.md.",
+ "cases": [
+  {
+   "id": "glm53-decode-k131072-t1",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 17309768,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t16",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 17179869184
+   },
+   "Q_read_bytes": 17433728,
+   "Q_write_bytes": 8388608,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t192",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 206158430208
+   },
+   "Q_read_bytes": 18888192,
+   "Q_write_bytes": 100663296,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t2",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "2 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 2,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 2147483648
+   },
+   "Q_read_bytes": 17318032,
+   "Q_write_bytes": 1048576,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t24",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 25769803776
+   },
+   "Q_read_bytes": 17499840,
+   "Q_write_bytes": 12582912,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t32",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 34359738368
+   },
+   "Q_read_bytes": 17565952,
+   "Q_write_bytes": 16777216,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t4",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4294967296
+   },
+   "Q_read_bytes": 17334560,
+   "Q_write_bytes": 2097152,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t48",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 51539607552
+   },
+   "Q_read_bytes": 17698176,
+   "Q_write_bytes": 25165824,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t6",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 6442450944
+   },
+   "Q_read_bytes": 17351088,
+   "Q_write_bytes": 3145728,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t64",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 68719476736
+   },
+   "Q_read_bytes": 17830400,
+   "Q_write_bytes": 33554432,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t8",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 8589934592
+   },
+   "Q_read_bytes": 17367616,
+   "Q_write_bytes": 4194304,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k131072-t96",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 103079215104
+   },
+   "Q_read_bytes": 18094848,
+   "Q_write_bytes": 50331648,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t1",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 16777216
+   },
+   "Q_read_bytes": 278600,
+   "Q_write_bytes": 8192,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t16",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 268435456
+   },
+   "Q_read_bytes": 402560,
+   "Q_write_bytes": 131072,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t192",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 3221225472
+   },
+   "Q_read_bytes": 1857024,
+   "Q_write_bytes": 1572864,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t2",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "2 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 2,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 33554432
+   },
+   "Q_read_bytes": 286864,
+   "Q_write_bytes": 16384,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t24",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 402653184
+   },
+   "Q_read_bytes": 468672,
+   "Q_write_bytes": 196608,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t32",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 536870912
+   },
+   "Q_read_bytes": 534784,
+   "Q_write_bytes": 262144,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t4",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 67108864
+   },
+   "Q_read_bytes": 303392,
+   "Q_write_bytes": 32768,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t48",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 805306368
+   },
+   "Q_read_bytes": 667008,
+   "Q_write_bytes": 393216,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t6",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 100663296
+   },
+   "Q_read_bytes": 319920,
+   "Q_write_bytes": 49152,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t64",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 799232,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t8",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 134217728
+   },
+   "Q_read_bytes": 336448,
+   "Q_write_bytes": 65536,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k2048-t96",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1610612736
+   },
+   "Q_read_bytes": 1063680,
+   "Q_write_bytes": 786432,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t1",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 268435456
+   },
+   "Q_read_bytes": 4333640,
+   "Q_write_bytes": 131072,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t16",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4294967296
+   },
+   "Q_read_bytes": 4457600,
+   "Q_write_bytes": 2097152,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t192",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 51539607552
+   },
+   "Q_read_bytes": 5912064,
+   "Q_write_bytes": 25165824,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t2",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "2 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 2,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 536870912
+   },
+   "Q_read_bytes": 4341904,
+   "Q_write_bytes": 262144,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t24",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 6442450944
+   },
+   "Q_read_bytes": 4523712,
+   "Q_write_bytes": 3145728,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t32",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 8589934592
+   },
+   "Q_read_bytes": 4589824,
+   "Q_write_bytes": 4194304,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t4",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 4358432,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t48",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 12884901888
+   },
+   "Q_read_bytes": 4722048,
+   "Q_write_bytes": 6291456,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t6",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1610612736
+   },
+   "Q_read_bytes": 4374960,
+   "Q_write_bytes": 786432,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t64",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 17179869184
+   },
+   "Q_read_bytes": 4854272,
+   "Q_write_bytes": 8388608,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t8",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 2147483648
+   },
+   "Q_read_bytes": 4391488,
+   "Q_write_bytes": 1048576,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k32768-t96",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 25769803776
+   },
+   "Q_read_bytes": 5118720,
+   "Q_write_bytes": 12582912,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t1",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 67108864
+   },
+   "Q_read_bytes": 1089608,
+   "Q_write_bytes": 32768,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t16",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 1213568,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t192",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 12884901888
+   },
+   "Q_read_bytes": 2668032,
+   "Q_write_bytes": 6291456,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t2",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "2 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 2,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 134217728
+   },
+   "Q_read_bytes": 1097872,
+   "Q_write_bytes": 65536,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t24",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1610612736
+   },
+   "Q_read_bytes": 1279680,
+   "Q_write_bytes": 786432,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t32",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 2147483648
+   },
+   "Q_read_bytes": 1345792,
+   "Q_write_bytes": 1048576,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t4",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 268435456
+   },
+   "Q_read_bytes": 1114400,
+   "Q_write_bytes": 131072,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t48",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 3221225472
+   },
+   "Q_read_bytes": 1478016,
+   "Q_write_bytes": 1572864,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t6",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 402653184
+   },
+   "Q_read_bytes": 1130928,
+   "Q_write_bytes": 196608,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t64",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4294967296
+   },
+   "Q_read_bytes": 1610240,
+   "Q_write_bytes": 2097152,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t8",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 536870912
+   },
+   "Q_read_bytes": 1147456,
+   "Q_write_bytes": 262144,
+   "precision": true
+  },
+  {
+   "id": "glm53-decode-k8192-t96",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 6442450944
+   },
+   "Q_read_bytes": 1874688,
+   "Q_write_bytes": 3145728,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k131072-t16384",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 16384,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 16384,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "16384 rows x 32 heads of 128 against 131072 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 16384,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 16492741525504
+   },
+   "Q_read_bytes": 152698880,
+   "Q_write_bytes": 8589934592,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k131072-t32768",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 32768,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 32768,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "32768 rows x 32 heads of 128 against 131072 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 32768,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 30786459795456
+   },
+   "Q_read_bytes": 288096256,
+   "Q_write_bytes": 17179869184,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k131072-t4096",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 4096,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "4096 rows x 32 heads of 128 against 131072 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 4096,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4329343811584
+   },
+   "Q_read_bytes": 51150848,
+   "Q_write_bytes": 2147483648,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k131072-t8192",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 8192,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 rows x 32 heads of 128 against 131072 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 8192,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 8521248669696
+   },
+   "Q_read_bytes": 85000192,
+   "Q_write_bytes": 4294967296,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k32768-t16384",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 16384,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 16384,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "16384 rows x 32 heads of 128 against 32768 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 16384,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 3298601992192
+   },
+   "Q_read_bytes": 139722752,
+   "Q_write_bytes": 2147483648,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k32768-t32768",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 32768,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 32768,
+      "calls_per_step": 21,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "32768 rows x 32 heads of 128 against 32768 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 32768,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4398180728832
+   },
+   "Q_read_bytes": 275120128,
+   "Q_write_bytes": 4294967296,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k32768-t4096",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 4096,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "4096 rows x 32 heads of 128 against 32768 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 4096,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1030808928256
+   },
+   "Q_read_bytes": 38174720,
+   "Q_write_bytes": 536870912,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k32768-t8192",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 8192,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 rows x 32 heads of 128 against 32768 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 8192,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1924178903040
+   },
+   "Q_read_bytes": 72024064,
+   "Q_write_bytes": 1073741824,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k8192-t4096",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ht",
+      "engine": "sglang",
+      "tier": 4096,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "4096 rows x 32 heads of 128 against 8192 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 4096,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 206175207424
+   },
+   "Q_read_bytes": 34930688,
+   "Q_write_bytes": 134217728,
+   "precision": true
+  },
+  {
+   "id": "glm53-prefill-k8192-t8192",
+   "source": {
+    "model": "glm53",
+    "deployments": [
+     {
+      "deployment": "glm53-sglang-ll",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 21
+     },
+     {
+      "deployment": "glm53-vllm",
+      "engine": "vllm",
+      "tier": 8192,
+      "calls_per_step": 21
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 rows x 32 heads of 128 against 8192 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 8192,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 274911461376
+   },
+   "Q_read_bytes": 68780032,
+   "Q_write_bytes": 268435456,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t1",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 17309768,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t16",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 17179869184
+   },
+   "Q_read_bytes": 17433728,
+   "Q_write_bytes": 8388608,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t192",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 206158430208
+   },
+   "Q_read_bytes": 18888192,
+   "Q_write_bytes": 100663296,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t24",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 25769803776
+   },
+   "Q_read_bytes": 17499840,
+   "Q_write_bytes": 12582912,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t32",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 34359738368
+   },
+   "Q_read_bytes": 17565952,
+   "Q_write_bytes": 16777216,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t4",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4294967296
+   },
+   "Q_read_bytes": 17334560,
+   "Q_write_bytes": 2097152,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t48",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 51539607552
+   },
+   "Q_read_bytes": 17698176,
+   "Q_write_bytes": 25165824,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t6",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 6442450944
+   },
+   "Q_read_bytes": 17351088,
+   "Q_write_bytes": 3145728,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t64",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 64,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 68719476736
+   },
+   "Q_read_bytes": 17830400,
+   "Q_write_bytes": 33554432,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 8589934592
+   },
+   "Q_read_bytes": 17367616,
+   "Q_write_bytes": 4194304,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k131072-t96",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 131072 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 103079215104
+   },
+   "Q_read_bytes": 18094848,
+   "Q_write_bytes": 50331648,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t1",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 16777216
+   },
+   "Q_read_bytes": 278600,
+   "Q_write_bytes": 8192,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t16",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 268435456
+   },
+   "Q_read_bytes": 402560,
+   "Q_write_bytes": 131072,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t192",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 3221225472
+   },
+   "Q_read_bytes": 1857024,
+   "Q_write_bytes": 1572864,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t24",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 402653184
+   },
+   "Q_read_bytes": 468672,
+   "Q_write_bytes": 196608,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t32",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 536870912
+   },
+   "Q_read_bytes": 534784,
+   "Q_write_bytes": 262144,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t4",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 67108864
+   },
+   "Q_read_bytes": 303392,
+   "Q_write_bytes": 32768,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t48",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 805306368
+   },
+   "Q_read_bytes": 667008,
+   "Q_write_bytes": 393216,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t6",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 100663296
+   },
+   "Q_read_bytes": 319920,
+   "Q_write_bytes": 49152,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t64",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 64,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 799232,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 134217728
+   },
+   "Q_read_bytes": 336448,
+   "Q_write_bytes": 65536,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k2048-t96",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 2048 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 2048,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1610612736
+   },
+   "Q_read_bytes": 1063680,
+   "Q_write_bytes": 786432,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t1",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 268435456
+   },
+   "Q_read_bytes": 4333640,
+   "Q_write_bytes": 131072,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t16",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4294967296
+   },
+   "Q_read_bytes": 4457600,
+   "Q_write_bytes": 2097152,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t192",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 51539607552
+   },
+   "Q_read_bytes": 5912064,
+   "Q_write_bytes": 25165824,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t24",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 6442450944
+   },
+   "Q_read_bytes": 4523712,
+   "Q_write_bytes": 3145728,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t32",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 8589934592
+   },
+   "Q_read_bytes": 4589824,
+   "Q_write_bytes": 4194304,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t4",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 4358432,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t48",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 12884901888
+   },
+   "Q_read_bytes": 4722048,
+   "Q_write_bytes": 6291456,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t6",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1610612736
+   },
+   "Q_read_bytes": 4374960,
+   "Q_write_bytes": 786432,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t64",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 64,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 17179869184
+   },
+   "Q_read_bytes": 4854272,
+   "Q_write_bytes": 8388608,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 2147483648
+   },
+   "Q_read_bytes": 4391488,
+   "Q_write_bytes": 1048576,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k32768-t96",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 32768 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 25769803776
+   },
+   "Q_read_bytes": 5118720,
+   "Q_write_bytes": 12582912,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t1",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "1 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 1,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 67108864
+   },
+   "Q_read_bytes": 1089608,
+   "Q_write_bytes": 32768,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t16",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "16 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 16,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1073741824
+   },
+   "Q_read_bytes": 1213568,
+   "Q_write_bytes": 524288,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t192",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "192 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 192,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 12884901888
+   },
+   "Q_read_bytes": 2668032,
+   "Q_write_bytes": 6291456,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t24",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "24 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 24,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1610612736
+   },
+   "Q_read_bytes": 1279680,
+   "Q_write_bytes": 786432,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t32",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 32,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 32,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "32 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 32,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 2147483648
+   },
+   "Q_read_bytes": 1345792,
+   "Q_write_bytes": 1048576,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t4",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 4,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 4,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "4 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 4,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 268435456
+   },
+   "Q_read_bytes": 1114400,
+   "Q_write_bytes": 131072,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t48",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "48 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 48,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 3221225472
+   },
+   "Q_read_bytes": 1478016,
+   "Q_write_bytes": 1572864,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t6",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 1,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "6 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 6,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 402653184
+   },
+   "Q_read_bytes": 1130928,
+   "Q_write_bytes": 196608,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t64",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 64,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 64,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "64 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 64,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4294967296
+   },
+   "Q_read_bytes": 1610240,
+   "Q_write_bytes": 2097152,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t8",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 8,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 8,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "8 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 8,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 536870912
+   },
+   "Q_read_bytes": 1147456,
+   "Q_write_bytes": 262144,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-decode-k8192-t96",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 16,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "decode",
+   "desc": "96 rows x 32 heads of 128 against 8192 fp8 keys",
+   "init": {
+    "causal": 0
+   },
+   "dims": {
+    "num_rows": 96,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 0
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 6442450944
+   },
+   "Q_read_bytes": 1874688,
+   "Q_write_bytes": 3145728,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-k131072-t16384",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 16384,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 16384,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 16384,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "16384 rows x 32 heads of 128 against 131072 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 16384,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 16492741525504
+   },
+   "Q_read_bytes": 152698880,
+   "Q_write_bytes": 8589934592,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-k131072-t32768",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 32768,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 32768,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 32768,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "32768 rows x 32 heads of 128 against 131072 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 32768,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 30786459795456
+   },
+   "Q_read_bytes": 288096256,
+   "Q_write_bytes": 17179869184,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-k131072-t8192",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 8192,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 rows x 32 heads of 128 against 131072 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 8192,
+    "num_keys": 131072,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 8521248669696
+   },
+   "Q_read_bytes": 85000192,
+   "Q_write_bytes": 4294967296,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-k32768-t16384",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 16384,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 16384,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 16384,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "16384 rows x 32 heads of 128 against 32768 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 16384,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 3298601992192
+   },
+   "Q_read_bytes": 139722752,
+   "Q_write_bytes": 2147483648,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-k32768-t32768",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 32768,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 32768,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 32768,
+      "calls_per_step": 45,
+      "raised_prefill": true
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "32768 rows x 32 heads of 128 against 32768 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 32768,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 4398180728832
+   },
+   "Q_read_bytes": 275120128,
+   "Q_write_bytes": 4294967296,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-k32768-t8192",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 8192,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 rows x 32 heads of 128 against 32768 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 8192,
+    "num_keys": 32768,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 1924178903040
+   },
+   "Q_read_bytes": 72024064,
+   "Q_write_bytes": 1073741824,
+   "precision": true
+  },
+  {
+   "id": "glm53flash-prefill-k8192-t8192",
+   "source": {
+    "model": "glm53flash",
+    "deployments": [
+     {
+      "deployment": "glm53flash-sglang-ht",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-sglang-ll",
+      "engine": "sglang",
+      "tier": 8192,
+      "calls_per_step": 45
+     },
+     {
+      "deployment": "glm53flash-vllm",
+      "engine": "vllm",
+      "tier": 8192,
+      "calls_per_step": 45
+     }
+    ]
+   },
+   "stage": "prefill",
+   "desc": "8192 rows x 32 heads of 128 against 8192 fp8 keys, causal",
+   "init": {
+    "causal": 1
+   },
+   "dims": {
+    "num_rows": 8192,
+    "num_keys": 8192,
+    "num_heads": 32,
+    "head_dim": 128,
+    "causal": 1
+   },
+   "cost_sharing": "per_call",
+   "W_flops": {
+    "fp8": 274911461376
+   },
+   "Q_read_bytes": 68780032,
+   "Q_write_bytes": 268435456,
+   "precision": true
+  }
+ ]
+}

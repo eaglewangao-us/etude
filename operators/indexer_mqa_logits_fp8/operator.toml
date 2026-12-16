@@ -1,0 +1,82 @@
+# indexer_mqa_logits_fp8: definition read by etude. Fields are checked by
+# `etude check indexer_mqa_logits_fp8`.
+id = "indexer_mqa_logits_fp8"
+display_name = "Sparse-attention indexer, FP8 MQA logits"
+model_slot = "sparse_attention.indexer_logits"
+summary = "The scoring half of one sparse-attention indexer layer: the indexer's queries and per-head gates arrive already projected, and the call scores every query row against every key of its range, giving one fp32 logit per (row, key). Per head the raw dot product passes a relu before the gate weights it, so heads add and never subtract; the key's single scale multiplies the finished sum. Queries are quantized to e4m3 on power-of-two scales inside the call; the keys arrive as the indexer cache stores them. bf16 queries in, fp32 logits out. Selecting the top-k of these logits is the next call and a separate operator."
+dtype = "fp8"
+models = ["glm53", "glm53flash"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling). The output
+# is fp32 real values, so it is compared like any other reduction, at the fp32 thresholds.
+precision_class = "reduction"
+# Expected primary hardware resource. Every (row, key) pair costs H*D = 4096 MACs and writes
+# four bytes, so prefill -- thousands of rows against the same keys -- is the tensor cores'.
+# The decode end is the opposite extreme: a handful of rows read the whole key cache once,
+# which lands near this card's balance point, and the report gives each (case, chip) its own
+# measured resource. This field names only what the operator is mostly about.
+dominant_resource = "tensor_core"
+
+[semantics]
+formula = "q8, q_scale = per (row, head) quantization of q to e4m3 on a ue8m0 grid (scale = 2**ceil(log2(amax/448)), the cast saturating at 448); w[t, h] = gate[t, h] * H**-0.5 * q_scale[t, h] * D**-0.5; logits[t, s] = (sum over h of relu(q8[t, h] . k8[s]) * w[t, h]) * k_scale[s] for ks[t] <= s < ke[t], and -inf elsewhere; the per-head dot products accumulate in fp32, output fp32"
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "SGLang v1.0.0, GLM-5.3 and GLM-5.3-Flash: the DSA indexer scores a prefill chunk with fp8_mqa_logits and a decode step with fp8_paged_mqa_logits, then hands the logits to the top-k transform (python/sglang/srt/layers/attention/dsa/dsa_indexer.py:1759, 1987). Its own pure-torch fallback for the same kernel states the arithmetic: per head a relu of the raw dot product, weighted by the gate and accumulated, the key's scale applied to the finished sum, and zero outside each row's range (.../dsa/utils.py:470-499)",
+  "vLLM v0.35.0 on SM90: the same two DeepGEMM kernels under the dense indexer path, with the top-k a separate selector call (vllm/model_executor/layers/sparse_attn_indexer.py:1077, 1294). Its fused MQA-logits-plus-top-k kernel needs an SM100-family device and is not reached on this card (vllm/model_executor/kernels/attention/dsa/fused_mqa_topk.py:48-55)",
+  "The three factors folded into the gate: both engines multiply the projected gate by index_n_heads**-0.5, by the query row's own quantization scale and by the softmax scale index_head_dim**-0.5 before the kernel sees it; SGLang applies the head-count factor one step earlier than vLLM and the product is the same (SGLang .../dsa/dsa_indexer.py:728-760; vLLM .../sparse_attn_indexer.py:337)",
+  "The power-of-two scales: both engines pin the indexer's quantizer to scale_fmt \"ue8m0\" in their own model code rather than reading it from the checkpoint (SGLang python/sglang/srt/models/deepseek_v2.py:2195 and srt/configs/model_config.py:2075; vLLM's Indexer in vllm/model_executor/models/deepseek_v2.py)",
+  "The dimensions: both GLM configs set index_n_heads 32, index_head_dim 128 and index_topk 2048; the indexer is replicated rather than split, so a card sees all 32 heads whatever the tensor parallelism (zai-org/GLM-5.3 and GLM-5.3-Flash config.json; vLLM .../models/deepseek_v2.py:706-712, a ReplicatedLinear)",
+]
+notes = """\
+Where the call begins and ends is the engines' own boundary: the gate projection and the \
+query projection are outside it, both being GEMM call sites of operators already here, and \
+the top-k that consumes these logits is the next call and its own operator. Taking the \
+indexer layer's whole forward instead would time those GEMMs twice. The query's \
+quantization is inside, because it is paid on every call and because the scale it produces \
+is what the kernel is handed as part of the gate. Where an engine chunks the logits matrix \
+by a memory budget, the chunking is inside the operator too: it is that engine's own way of \
+doing this call, and a card under test runs the call as the engine would. \
+\
+Positions outside a row's key range are -inf, not zero. Zero is a logit this operator can \
+produce -- the gate is signed, so the sum over heads reaches both signs -- and the top-k \
+that reads these logits next has to tell a position it may not select from one that scored \
+zero. It is also the engines' own sentinel: DeepGEMM's ragged kernel fills them with -inf \
+when asked to clean the matrix. Their production call does not ask, leaving that to the \
+top-k, so an implementation pays here for a write the engine defers by one call; on the \
+decode shapes there is nothing to pay, every row's range being the whole context, and the \
+paged kernel refuses to clean at all. \
+\
+Power-of-two scales are this operator's definition, not an implementation's choice, which \
+is the opposite of gemm_fp8_block128: there one engine rewrites the checkpoint's scales to \
+powers of two at load time and the error is judged as its own; here both engines pin the \
+format in their model code and the reference follows. \
+\
+DeepSeek-V4.1-Flash is not in this operator. Its indexer quantizes to FP4 and selects in two \
+levels over candidate blocks rather than scoring a dense logits matrix, in both engines, so \
+it is a different computation and belongs with the FP4 work."""
+
+[io]
+inputs = ["q", "gate", "k", "k_scale", "ks", "ke"]
+# The indexer's key cache is state the call reads, not an activation it is given: like the
+# MoE operator's expert bank, it arrives as the cache stores it.
+weights = ["k", "k_scale"]
+# inputs whose first dimension is the query-row dimension (permuted by the row-independence
+# check). A row carries its own gate and its own key range.
+tokens = ["q", "gate", "ks", "ke"]
+outputs = ["logits"]
+mutates = []
+
+[precision]
+# What the reference accumulates in (checked by `etude check`): the same-precision reference
+# must not accumulate in the working precision.
+accumulate = "fp32"
+# Against the CPU reference at the tested precision, not a baseline ruler -- until records
+# say otherwise. A ruler is for a gap the CPU cannot follow, and whether this reduction has
+# one is a question for the first full run on the baseline card, answered from the records
+# rather than assumed here. Both of its sums can cancel: the 128-long dot product inside a
+# head, and the sum over heads, whose gate is the raw output of a linear projection with no
+# activation on it (vLLM slices it straight out of the fused [wk | weights_proj] GEMM,
+# .../models/deepseek_v2.py:775-777) and is therefore signed. The relu bounds each head's
+# score from below, not the weighted sum of them.
+same_precision = "cpu"
