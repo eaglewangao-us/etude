@@ -67,7 +67,7 @@ wrote 132 precision records to results/pytorch/precision.jsonl
 
 在 H20-3e 上整套耗时约 22 分钟（`spec` 约 1 分钟，每次 `compare`/`bench` 各约 5 分钟）。`compare` 默认跑代表子集（`rms_norm_bf16` 为 128 个 shape 中的 44 个），加 `--all-cases` 可跑全量；对比报告只统计两侧精度均通过的用例。
 
-8 个已接入算子在 NVIDIA H20-3e 上的完整示例结果（SGLang / vLLM / PyTorch）：[example/result/H20-3e.md](example/result/H20-3e.md)。
+9 个已接入算子在 NVIDIA H20-3e 上的完整示例结果（SGLang / vLLM / PyTorch）：[example/result/H20-3e.md](example/result/H20-3e.md)。
 
 ## 已接入算子与支持硬件
 

@@ -130,9 +130,10 @@ class Model(nn.Module):
             # written here. Two fills rather than one mask: each holds a single [rows, keys]
             # bool at a time instead of the four a combined expression would keep alive, which
             # on the largest prefill shape is the difference between one temporary and four of
-            # 4 GiB. The cost that remains -- one pass over the logits -- is this path's own:
-            # the engine leaves the invalid positions to the top-k, which takes each row's end
-            # with it, and gets the mask for nothing.
+            # 4 GiB. The cost that remains -- two passes over the logits, one per bound -- is
+            # this path's own: the engine leaves the invalid positions to the top-k, which
+            # takes each row's end with it, and gets the mask for nothing. On a distribution
+            # whose rows all start at zero the second pass writes nothing and is read anyway.
             pos = torch.arange(keys, device=q.device).unsqueeze(0)
             out.masked_fill_(pos >= ke.reshape(-1, 1), float("-inf"))
             out.masked_fill_(pos < ks.reshape(-1, 1), float("-inf"))

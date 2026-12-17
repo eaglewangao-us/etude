@@ -95,8 +95,9 @@ accumulate = "fp32"
 #
 # The records answered it. Both engine paths, through two different sets of wrappers, land on
 # the same error statistics to every digit, and against a reference that reduces on the CPU
-# those statistics are 3 to 9 times the mean limit on every case and every distribution --
-# systematic, not a few outliers. The portable path, which dequantizes and reduces head by
+# the normal region's mean relative error is over the limit on every case and every
+# distribution: 3 times it at the lowest, 183 at the highest, 44 at the median of the 105
+# recorded entries -- systematic, not a few outliers. The portable path, which dequantizes and reduces head by
 # head much as the reference does, passes on the same card, so the gap is the kernel's
 # accumulation order rather than anything inherent to fp8 on a GPU. That is what a ruler is
 # for, and the ruler is recorded from the baseline card's own production path.
