@@ -133,7 +133,8 @@ class Model(nn.Module):
             # 4 GiB. The cost that remains -- two passes over the logits, one per bound -- is
             # this path's own: the engine leaves the invalid positions to the top-k, which
             # takes each row's end with it, and gets the mask for nothing. On a distribution
-            # whose rows all start at zero the second pass writes nothing and is read anyway.
+            # whose rows all start at zero the second pass writes nothing and reads the whole
+            # matrix anyway.
             pos = torch.arange(keys, device=q.device).unsqueeze(0)
             out.masked_fill_(pos >= ke.reshape(-1, 1), float("-inf"))
             out.masked_fill_(pos < ks.reshape(-1, 1), float("-inf"))
