@@ -5,7 +5,7 @@
 `etude` 是一个面向异构 AI 加速器的大模型推理算子评测工具。端到端推理吞吐很难区分“算错了”、“硬件规格低”和“kernel 没写好”，`etude` 从真实模型（**DeepSeek-V4.1-Flash**、**GLM-5.3**、**GLM-5.3-Flash**、**Kimi K3**）的 **vLLM** / **SGLang** 官方部署中抽取算子与 shape，让不同芯片跑完全相同的用例并逐项对比。
 
 > [!NOTE]
-> 当前为早期开发版（`0.1`，已接入 9 个算子），命令行参数、结果格式和报告样式仍可能调整。每条记录自带工具与 schema 版本，报告页眉标明报告格式版本。
+> 当前为早期开发版（`0.1`，已接入 10 个算子），命令行参数、结果格式和报告样式仍可能调整。每条记录自带工具与 schema 版本，报告页眉标明报告格式版本。
 
 | 命令 | 用途 | 产物 |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ wrote 132 precision records to results/pytorch/precision.jsonl
 
 在 H20-3e 上整套耗时约 22 分钟（`spec` 约 1 分钟，每次 `compare`/`bench` 各约 5 分钟）。`compare` 默认跑代表子集（`rms_norm_bf16` 为 128 个 shape 中的 44 个），加 `--all-cases` 可跑全量；对比报告只统计两侧精度均通过的用例。
 
-9 个已接入算子在 NVIDIA H20-3e 上的完整示例结果（SGLang / vLLM / PyTorch）：[example/result/H20-3e.md](example/result/H20-3e.md)。
+10 个已接入算子在 NVIDIA H20-3e 上的完整示例结果（SGLang / vLLM / PyTorch）：[example/result/H20-3e.md](example/result/H20-3e.md)。
 
 ## 已接入算子与支持硬件
 
@@ -82,6 +82,7 @@ wrote 132 precision records to results/pytorch/precision.jsonl
 | `gemm_w8a8_int8` | INT8 W8A8 GEMM（按通道权重、动态按 token 激活） | GLM-5.3 / Flash W8A8 | 仅 PyTorch | MetaX SGLang |
 | `fused_moe_fp8_block128` | FP8 块量化融合 MoE 专家层（权重 128×128 块、动态激活量化） | GLM-5.3、GLM-5.3-Flash | SGLang、SGLang（DeepGEMM）、vLLM | — |
 | `indexer_mqa_logits_fp8` | 稀疏注意力索引器打分（FP8 MQA logits，逐头 relu、门控加权、范围外 -inf） | GLM-5.3、GLM-5.3-Flash | SGLang、vLLM | — |
+| `indexer_topk_fp32` | 稀疏注意力索引器选择（每行键范围里打分最高的 `index_topk` 个，给相对范围起点的偏移，不足补 -1） | GLM-5.3、GLM-5.3-Flash | SGLang、vLLM | — |
 | `chunk_kda_bf16` | KDA 分块 prefill（门控 delta rule） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 | `fused_recurrent_kda_bf16` | KDA decode 单步（短卷积、门控、L2 归一化、递推、门控 RMSNorm） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 
