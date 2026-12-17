@@ -163,6 +163,13 @@ class Operator:
         operator.toml."""
         return str((self.meta.get("precision") or {}).get("same_precision", "cpu"))
 
+    @property
+    def index_over(self) -> list[str]:
+        """For `precision_class = "index"`: the input holding the values the output's
+        positions rank, and optionally the per-row window's start and end
+        (`[precision] index_over` in operator.toml). Empty for every other class."""
+        return list((self.meta.get("precision") or {}).get("index_over", []))
+
     def same_reference(self) -> type:
         """The module class the CPU same-precision reference runs: reference.py's `Bench`
         for `same_precision = "bench"`, else its `Model`."""

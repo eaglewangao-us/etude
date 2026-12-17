@@ -1,5 +1,5 @@
-"""Precision comparator (the reduction standard), golden policy, case selection, row
-independence."""
+"""Precision comparators (the reduction standard and the index class), golden policy, case
+selection, row independence."""
 
 import math
 
@@ -274,8 +274,186 @@ def test_all_zero_golden():
     assert r["verdict"] == "fail" and o["small_value"]["errors"] == 3
 
 
-def test_only_reduction_has_a_comparator():
-    assert set(precision.COMPARATORS) == {"reduction"}
+def test_the_classes_with_a_comparator_are_the_ones_written_so_far():
+    assert set(precision.COMPARATORS) == {"reduction", "index"}
+
+
+# ---------------------------------------------------------------- the index class
+
+
+def _sel(logits, ks, ke, over=("logits", "ks", "ke")):
+    """A golden selection and the pieces compare_index needs to judge another against it."""
+    inputs = {"logits": logits, "ks": ks, "ke": ke}
+    return inputs, list(over)
+
+
+def _ramp(rows=3, keys=16, k=4):
+    """Rows of distinct descending values, so the golden's selection is the only one: row r
+    holds keys - j at column j, and the top k are columns 0..k-1."""
+    logits = (keys - torch.arange(keys, dtype=F32)).repeat(rows, 1)
+    ks = torch.zeros(rows, dtype=torch.int32)
+    ke = torch.full((rows,), keys, dtype=torch.int32)
+    golden = torch.arange(k, dtype=torch.int32).repeat(rows, 1)
+    return logits, ks, ke, golden
+
+
+def _judge(impl, golden, inputs, over):
+    r = precision.compare_index(
+        [impl], None, [golden], names=["topk_indices"], inputs=inputs, index_over=over
+    )
+    return r, (r.get("outputs") or [{}])[0]
+
+
+def test_an_index_output_passes_when_it_selects_the_same_positions():
+    logits, ks, ke, golden = _ramp()
+    inputs, over = _sel(logits, ks, ke)
+    r, o = _judge(golden.clone(), golden, inputs, over)
+    assert r["verdict"] == "pass" and r["ratio"] == 0.0
+    assert o["overlap"] == 1.0 and o["rows_differing"] == 0 and o["value_shortfall"] == 0.0
+
+
+def test_the_order_within_a_row_is_not_compared():
+    logits, ks, ke, golden = _ramp()
+    inputs, over = _sel(logits, ks, ke)
+    shuffled = golden.flip(1).contiguous()
+    r, o = _judge(shuffled, golden, inputs, over)
+    assert r["verdict"] == "pass" and o["overlap"] == 1.0
+
+
+def test_a_selection_that_swaps_equal_values_passes_and_is_not_an_overlap_of_one():
+    # Two keys tie at the k-th largest value; either completes a correct selection.
+    logits = torch.tensor([[9.0, 5.0, 5.0, 1.0]], dtype=F32)
+    ks, ke = torch.zeros(1, dtype=torch.int32), torch.full((1,), 4, dtype=torch.int32)
+    golden = torch.tensor([[0, 1]], dtype=torch.int32)
+    inputs, over = _sel(logits, ks, ke)
+    r, o = _judge(torch.tensor([[0, 2]], dtype=torch.int32), golden, inputs, over)
+    assert r["verdict"] == "pass"
+    assert o["overlap"] == 0.5  # recorded, and judging nothing
+    assert o["rows_differing"] == 0
+
+
+def test_a_selection_that_misses_a_larger_value_fails_with_its_shortfall():
+    logits, ks, ke, golden = _ramp(rows=1, keys=16, k=4)
+    inputs, over = _sel(logits, ks, ke)
+    worse = torch.tensor([[0, 1, 2, 9]], dtype=torch.int32)  # 7 where the golden takes 13
+    r, o = _judge(worse, golden, inputs, over)
+    assert r["verdict"] == "fail" and r["ratio"] == math.inf
+    assert o["rows_differing"] == 1 and o["worst_row"] == 0
+    assert o["value_shortfall"] == pytest.approx(6 / 58)  # (16+15+14+13) - (16+15+14+7)
+    assert "0.7500 of its positions shared" in r["reason"]
+
+
+def test_a_position_outside_the_rows_window_fails_even_when_its_value_would_do():
+    # The row's window is columns 2..4, and the larger values sit on either side of it.
+    logits = torch.tensor([[100.0, 90.0, 10.0, 20.0, 30.0, 80.0]], dtype=F32)
+    ks, ke = torch.tensor([2], dtype=torch.int32), torch.tensor([5], dtype=torch.int32)
+    inputs, over = _sel(logits, ks, ke)
+    golden = torch.tensor([[2, 1]], dtype=torch.int32)  # the window's 30 and 20
+    # Position 3 is one past the window and holds 80, which would outrank everything in it.
+    r, o = _judge(torch.tensor([[3, 1]], dtype=torch.int32), golden, inputs, over)
+    assert r["verdict"] == "fail" and o["out_of_window"] == 1
+    assert "past the 3 its window [2, 5) holds" in r["reason"]
+
+
+def test_a_position_is_an_offset_into_the_window_not_a_column():
+    """Two rows whose windows start at different columns, arranged so that reading the
+    positions as columns instead of offsets would pass this case rather than fail it."""
+    logits = torch.tensor([[5.0, 1.0, 1.0, 1.0], [9.0, 9.0, 2.0, 7.0]], dtype=F32)
+    ks = torch.tensor([0, 2], dtype=torch.int32)
+    ke = torch.tensor([4, 4], dtype=torch.int32)
+    inputs, over = _sel(logits, ks, ke)
+    golden = torch.tensor([[0], [1]], dtype=torch.int32)  # the 5, and the second row's 7
+    # Row 1 offset 0 is the 2, not the 7; as a column it would be the 9 the golden's own
+    # position also reads as, and the two would agree.
+    r, o = _judge(torch.tensor([[0], [0]], dtype=torch.int32), golden, inputs, over)
+    assert r["verdict"] == "fail" and o["rows_differing"] == 1 and o["worst_row"] == 1
+
+
+def test_padding_is_minus_one_and_no_other_negative_value():
+    logits, ks, ke, golden = _ramp(rows=1, keys=16, k=4)
+    inputs, over = _sel(logits, ks, ke)
+    r, _ = _judge(torch.tensor([[0, 1, 2, -7]], dtype=torch.int32), golden, inputs, over)
+    assert r["verdict"] == "fail" and "holds -7" in r["reason"]
+
+
+def test_an_empty_window_at_the_end_of_the_matrix_is_judged_not_raised():
+    """The row selects nothing and its window starts one past the last column, so reading the
+    value a padded slot would name goes off the end unless the read is held inside."""
+    logits, _, _, _ = _ramp(rows=1, keys=16, k=4)
+    ks = torch.tensor([16], dtype=torch.int32)
+    ke = torch.tensor([16], dtype=torch.int32)
+    inputs, over = _sel(logits, ks, ke)
+    golden = torch.full((1, 4), -1, dtype=torch.int32)
+    r, o = _judge(golden.clone(), golden, inputs, over)
+    assert r["verdict"] == "pass" and o["selected_total"] == 0 and o["padded_total"] == 4
+
+
+def test_an_index_output_with_no_slots_passes():
+    """k == 0: nothing to select and nothing to compare, rather than an index error."""
+    logits, ks, ke, _ = _ramp(rows=2, keys=16, k=4)
+    inputs, over = _sel(logits, ks, ke)
+    empty = torch.zeros((2, 0), dtype=torch.int32)
+    r, o = _judge(empty.clone(), empty, inputs, over)
+    assert r["verdict"] == "pass" and o["k"] == 0
+
+
+def test_a_position_selected_twice_fails():
+    logits, ks, ke, golden = _ramp(rows=1, keys=16, k=4)
+    inputs, over = _sel(logits, ks, ke)
+    r, o = _judge(torch.tensor([[0, 1, 2, 2]], dtype=torch.int32), golden, inputs, over)
+    assert r["verdict"] == "fail" and o["duplicates"] == 1
+    assert "selects position 2 twice" in r["reason"]
+
+
+def test_the_padding_count_must_match_but_not_where_it_sits():
+    # A row shorter than k: two real positions and two -1.
+    logits, _, _, _ = _ramp(rows=1, keys=16, k=4)
+    ks = torch.zeros(1, dtype=torch.int32)
+    ke = torch.tensor([2], dtype=torch.int32)
+    inputs, over = _sel(logits, ks, ke)
+    golden = torch.tensor([[0, 1, -1, -1]], dtype=torch.int32)
+    r, o = _judge(torch.tensor([[-1, 1, -1, 0]], dtype=torch.int32), golden, inputs, over)
+    assert r["verdict"] == "pass" and o["padded_total"] == 2
+
+    r2, _ = _judge(torch.tensor([[0, 1, 1, -1]], dtype=torch.int32), golden, inputs, over)
+    assert r2["verdict"] == "fail" and "selects 3 positions, the golden 2" in r2["reason"]
+
+
+def test_an_empty_window_selects_nothing():
+    logits, _, _, _ = _ramp(rows=1, keys=16, k=4)
+    ks = torch.tensor([7], dtype=torch.int32)
+    ke = torch.tensor([7], dtype=torch.int32)
+    inputs, over = _sel(logits, ks, ke)
+    golden = torch.full((1, 4), -1, dtype=torch.int32)
+    r, o = _judge(golden.clone(), golden, inputs, over)
+    assert r["verdict"] == "pass" and o["selected_total"] == 0 and o["overlap"] == 0.0
+
+
+def test_a_whole_row_selection_needs_no_window():
+    logits, ks, ke, golden = _ramp()
+    inputs, _ = _sel(logits, ks, ke)
+    r, _ = _judge(golden.clone(), golden, inputs, ["logits"])
+    assert r["verdict"] == "pass"
+
+
+def test_an_index_operator_must_name_what_its_positions_rank():
+    logits, ks, ke, golden = _ramp()
+    inputs, _ = _sel(logits, ks, ke)
+    with pytest.raises(Exception, match="index_over"):
+        _judge(golden.clone(), golden, inputs, [])
+    with pytest.raises(Exception, match="1 or 3 names"):
+        _judge(golden.clone(), golden, inputs, ["logits", "ks"])
+    with pytest.raises(Exception, match="no"):
+        _judge(golden.clone(), golden, inputs, ["scores", "ks", "ke"])
+
+
+def test_an_index_output_of_the_wrong_shape_or_dtype_fails():
+    logits, ks, ke, golden = _ramp()
+    inputs, over = _sel(logits, ks, ke)
+    r, _ = _judge(golden[:, :2].contiguous(), golden, inputs, over)
+    assert r["verdict"] == "fail" and "shape" in r["reason"]
+    r2, _ = _judge(golden.to(torch.int64), golden, inputs, over)
+    assert r2["verdict"] == "fail" and "dtype" in r2["reason"]
 
 
 def test_default_precision_cases_include_the_largest_of_each_group():

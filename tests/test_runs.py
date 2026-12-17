@@ -389,3 +389,21 @@ def test_a_token_independent_operator_must_name_its_token_inputs(tmp_path):
     op, impl = inplace_operator(tmp_path, tokens="")
     with Session(CpuBackend()) as s, pytest.raises(EtudeError, match="io.tokens"):
         precision.run(s, op, impl, op.shapes.cases, ("basic",))
+
+
+def test_an_index_operator_is_judged_without_a_same_precision_reference(tmp_path):
+    """Two different reasons leave a case without a CPU reference, and only one of them makes
+    it an error. The index class runs none because a selection is exact in every width; the
+    ruler mode runs none because the baseline card is the reference, and then a case with no
+    ruler entry has nothing to check its dtype and shape against. Reading the first as the
+    second turned every record of this operator into an error once."""
+    op = load_operator("indexer_topk_fp32")
+    smallest = min(op.shapes.cases, key=lambda c: c["dims"]["num_rows"] * c["dims"]["num_keys"])
+    with Session(CpuBackend()) as s:
+        precision.run(s, op, reference_impl(op), [smallest], ("basic",))
+    out = tmp_path / "precision.jsonl"
+    assert s.write(out) == 1
+    (rec,) = read_jsonl([out])
+    assert rec["result"]["verdict"] == "pass", rec["result"].get("reason")
+    o = rec["result"]["outputs"][0]
+    assert o["overlap"] == 1.0 and o["rows_differing"] == 0 and o["out_of_window"] == 0

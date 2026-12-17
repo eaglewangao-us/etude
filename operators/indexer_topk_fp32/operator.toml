@@ -1,0 +1,118 @@
+# indexer_topk_fp32: definition read by etude. Fields are checked by
+# `etude check indexer_topk_fp32`.
+id = "indexer_topk_fp32"
+display_name = "Sparse-attention indexer, top-k selection"
+model_slot = "sparse_attention.indexer_topk"
+summary = "The selecting half of one sparse-attention indexer layer: the logits of the scoring call arrive with the same per-row key range, and the call returns the positions of each row's highest-scoring keys -- at most index_topk of them, as offsets into that row's own key range, with -1 filling the slots of a row whose range is shorter than that. Attention then reads only those keys. Order within a row is not part of the result and neither is which of several equal values a row keeps: both are the kernel's to choose. fp32 logits in, int32 positions out."
+dtype = "fp32"
+models = ["glm53", "glm53flash"]
+token_independent = true
+
+# How precision is compared (bitwise / reduction / quantized / index / sampling). The output
+# names positions rather than values, so there is no tolerance to set: a selection is correct
+# when it captures the same values the golden's does, which is what the index comparator
+# compares. See [precision] below.
+precision_class = "index"
+# Expected primary hardware resource. A row is read once and a fraction of it written back,
+# with one comparison per value and no arithmetic at all, so the matrix's own bytes are the
+# cost on every shape here. The report gives each (case, chip) its own measured resource.
+dominant_resource = "hbm"
+# Whether one card runs this twice to the same bytes. It does not, and that is the semantics
+# above rather than a defect: among values equal to the k-th largest the kernel chooses freely,
+# and so does it order what it selected, so two runs of one kernel on one card may write
+# different positions. Measured on the baseline card, every timed case of both engines wrote
+# an output the eager run before it had not, which is what this declares.
+#
+# The timed path is still checked against its own eager run, by this class's own rule rather
+# than byte for byte (precision.replay_comparator): the two selections must capture the same
+# values. Declaring the output irreproducible and leaving it there would have dropped the
+# check that the timed path computes anything at all.
+deterministic = false
+
+[semantics]
+formula = "out[t, 0:n] = positions of the n largest of logits[t, ks[t]:ke[t]], where n = min(topk, ke[t] - ks[t]); out[t, n:topk] = -1. A position p is an offset into the range, so the key it names is column ks[t] + p. Among values equal to the n-th largest, which positions fill the last slots is unspecified, and so is the order within a row."
+# Where the semantics come from. Semantics only: no upstream code is copied.
+sources = [
+  "SGLang v1.0.0, GLM-5.3 and GLM-5.3-Flash: the DSA indexer hands its logits to a top-k transform whose two default entry points are the DeepSeek-V4 top-k v2 kernel -- ragged for a prefill chunk and paged for a decode step (python/sglang/srt/layers/attention/dsa/dsa_topk_backend.py, reached from .../dsa/dsa_indexer.py:1759, 1987). The ragged one selects over each row's own window and writes the selected position plus a per-row offset, which with the production offset is the column itself; the paged one writes the same selection mapped through the indexer's page table. Both write int32 and pad with -1, and both state that among values equal to the k-th largest the choice is arbitrary unless a non-default build asks for the smallest positions",
+  "vLLM v0.35.0 on SM90: the same selection as a module of its own, with a backend chain rather than one kernel (vllm/model_executor/layers/indexer_topk.py). A prefill chunk goes to top_k_per_row_prefill over each row's window; a decode step resolves cooperative_topk up to its row limit and persistent_topk above it. Neither reads a page table: both write positions into the logits row, int32 and -1 padded. Its fused scoring-plus-top-k kernel and its DeepSelect backend both need an SM100-family device and are not reached on this card",
+  "The range the selection runs over is the scoring call's own: row i of a compressed logits matrix starts at key position cu_seqlen_ks[i], which is what vLLM passes as the per-row start, and SGLang passes the same vector as row_starts (vLLM .../sparse_attn_indexer.py:957, 1017; SGLang .../dsa/dsa_topk_backend.py:107)",
+  "The dimensions: both GLM configs set index_topk 2048, so a row keeps at most 2048 of its keys whatever its context length (zai-org/GLM-5.3 and GLM-5.3-Flash config.json)",
+]
+notes = """\
+This is the second half of the indexer layer and the consumer of indexer_mqa_logits_fp8: that \
+operator's output and its own two range vectors are this one's input, unchanged. They are two \
+operators because the engines make them two calls -- on this card neither engine has a fused \
+scoring-and-selecting kernel it can reach, both of them gating that path on an SM100-family \
+device -- and because the two halves are nothing alike as computations: one is a tensor-core \
+reduction over a key cache, the other reads a matrix once and writes back a fraction of it, \
+comparing and never adding. Timing them as one call would average a compute-bound stage with \
+a bandwidth-bound one and say little about either. \
+\
+Positions are offsets into the row's own key range, not columns of the logits matrix and not \
+slots in a key cache. Both engines' prefill entries write exactly that, and a decode row, \
+whose range starts at column zero, writes the same thing either way; the one place they \
+disagree is SGLang's decode kernel, which maps its selection through the indexer's page \
+table. The implementation hands that kernel an identity page table, whose documented mapping \
+-- table[row, p / page_size] * page_size + p % page_size -- is then p itself. Taking the \
+column instead would have been the more readable contract and would have cost one engine a \
+pass over the output on every prefill call, to add a start its own kernel had just left out: \
+on the narrow prefill shapes that pass moves more bytes than the selection itself, and on \
+the distribution the timing runs it moves them for nothing, every row there starting at zero. \
+SGLang's kernel adds a per-row constant to every position it writes whatever that constant \
+is, so asking it for zero instead of the row's start costs it nothing at all. The kernel still performs the gather, that \
+being a compiled-in template parameter rather than a runtime branch, so what is measured is \
+the instantiation the engine runs and not a cheaper one. The alternative, making the \
+page-table transform part of the operator, would have obliged the other engine to add a \
+gather its own production path never performs, which is a cost this repo has paid once \
+already for an output convention and will not pay again. \
+\
+What the scoring call leaves outside each row's range is not defined, and this operator's \
+inputs say so: those cells hold values drawn above everything inside the range, because the \
+engines' scoring call does not clean them -- it leaves the invalid positions to this call, \
+which takes each row's range with it. A selection that reads past its own end therefore \
+selects garbage and is caught, which filling those cells with -inf would not catch. \
+indexer_mqa_logits_fp8 does write -inf there, its own contract requiring a sentinel the \
+selection can tell from a real zero; -inf is then one of the values this region can hold, not \
+the only one. \
+\
+One engine's ragged kernel documents that it writes a few cells of the logits matrix in place \
+-- the columns its aligned read base pulls in ahead of each row's window, which belong to no \
+row it is selecting for. io.mutates is empty all the same, and that is a measured claim rather \
+than an assumption: every input this operator does not declare there is compared cell for cell \
+against the copy the case was built from, so a write would fail the case as \
+undeclared_input_written, and across both engines, every case and every distribution, none \
+has. The write needs a row longer than topk whose range starts at a column that is not a \
+multiple of four, which no shape and distribution here produce: the rows long enough all \
+start at zero. An input that did produce one would fail rather than pass quietly, which is \
+the right way round -- so this says what has been measured, and the check stands behind it. \
+"""
+
+[io]
+inputs = ["logits", "ks", "ke"]
+# No cache and no parameters: everything this call reads is the previous call's output.
+weights = []
+# inputs whose first dimension is the query-row dimension (permuted by the row-independence
+# check). A row carries its own logits and its own key range.
+tokens = ["logits", "ks", "ke"]
+outputs = ["topk_indices"]
+mutates = []
+
+[precision]
+# The input holding the values the output's positions rank, then the per-row window's start
+# and end. The index comparator needs them: a selection cannot be judged without the values
+# it ranked, and a position cannot be called valid without the window it had to stay inside.
+index_over = ["logits", "ks", "ke"]
+# A selection over a set of values is the same selection whatever width they were compared in,
+# so the golden is exact here and there is nothing for a same-precision reference to be no
+# worse than. The comparator judges against the golden alone and etude does not run a second
+# CPU selection (precision.GOLDEN_ONLY_CLASSES). This operator therefore has no ruler and
+# cannot acquire one: a ruler records error statistics, and this class has none to record.
+same_precision = "cpu"
+same_precision_reason = """\
+Nothing about this call is approximate. It compares fp32 values that both the implementation \
+and the golden receive unchanged, so the only freedom either has is which of several equal \
+values to keep -- and the comparator passes that by comparing the values a selection \
+captured rather than the positions it named. What remains to be wrong is structural, and is \
+judged as such: a row that keeps the wrong number of positions, one outside its own range, or \
+one kept twice.\
+"""

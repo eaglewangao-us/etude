@@ -103,6 +103,18 @@ class Model(nn.Module):
 """
 
 
+def test_the_topk_indexer_passes_automatic_checks_with_its_ranked_values():
+    rows = {r["item"]: r for r in check_operator("indexer_topk_fp32")}
+    failed = [r for r in rows.values() if r["ok"] is False]
+    assert not failed, failed
+    # The two rows the index precision class adds: the inputs its positions rank, and a
+    # reference whose own selection does not move between the working precision and fp64.
+    named = next(r for k, r in rows.items() if k.startswith("index_over names"))
+    assert named["ok"] is True and "logits" in named["detail"]
+    same = next(r for k, r in rows.items() if "selects the same values" in k)
+    assert same["ok"] is True and "1.0000" in same["detail"]
+
+
 def test_a_pool_index_must_name_distinct_slots_and_leave_one_out():
     from maestro_etude.checklist import _pool_problems
 

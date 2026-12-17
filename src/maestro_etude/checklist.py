@@ -52,6 +52,44 @@ MANUAL_ITEMS = (
 ACCUMULATE = {"fp32": torch.float32, "fp64": torch.float64}
 
 
+def _reference_selection(op: Any, case: dict[str, Any]) -> tuple[str, bool, str]:
+    """A selection must not depend on the width it was ranked in. The reference's own choice
+    at the working precision is compared with its fp64 golden's on every distribution, by
+    the same comparator an implementation faces: ranking the same values in two widths can
+    only change which of several equal values a tie-break reaches for, and the comparator
+    passes that. Anything it does not pass is a reference whose choice moved with the width
+    -- a tie-break that compares against a tolerance, say -- which would make the golden a
+    moving target for every implementation judged against it."""
+    from maestro_etude import precision
+
+    item = "reference selects the same values at the working precision as in fp64"
+    model = op.reference.Model(**case["init"])
+    overlaps = []
+    for dist in getattr(op.inputs, "DISTRIBUTIONS", ()):
+        inp = op.make_inputs(case, dist, 1234, "cpu")
+
+        def ran(d: dict[str, Any]) -> list[torch.Tensor]:
+            return precision.observed(model(**d), d, op.mutates, op.pools)
+
+        with torch.no_grad():
+            same = ran(precision.own_copy(inp, "cpu"))
+            golden = ran(precision.to_golden(inp, device="cpu"))
+        res = precision.compare_index(
+            same,
+            None,
+            golden,
+            names=precision.output_names(op),
+            inputs=inp,
+            index_over=op.index_over,
+        )
+        if res.get("verdict") != "pass":
+            return item, False, f"{dist}: {res.get('reason') or res.get('verdict')}"
+        overlaps += [f"{dist} {o.get('overlap', 0.0):.4f}" for o in res.get("outputs", [])]
+    # The overlaps say how much of the agreement was the tie-break's doing rather than the
+    # selection's: a distribution built to tie shows below 1 here and still passes.
+    return item, True, "positions shared with the golden: " + ", ".join(overlaps)
+
+
 def _reference_precision(op: Any, case: dict[str, Any]) -> tuple[str, bool, str]:
     """The reference as a yardstick: run at the working precision it must
     accumulate in the precision operator.toml declares, never in the working precision
@@ -305,6 +343,16 @@ def check_operator(
         op.meta.get("dominant_resource") in RESOURCES,
         str(op.meta.get("dominant_resource")),
     )
+    if op.meta.get("precision_class") == "index":
+        over = op.index_over
+        unknown = [n for n in over if n not in op.io.get("inputs", [])]
+        add(
+            "index_over names the ranked values, and the row window where there is one",
+            len(over) in (1, 3) and not unknown,
+            f"inputs the operator has no: {unknown}"
+            if unknown
+            else f"[precision] index_over = {over}",
+        )
     if op.token_independent:
         unknown = [k for k in op.tokens if k not in op.io.get("inputs", [])]
         add(
@@ -398,6 +446,11 @@ def check_operator(
             else f"{checked}/{len(cases)} shapes checked (larger ones skipped on CPU, but the "
             "smallest of each init)",
         )
+
+        if op.meta.get("precision_class") == "index":
+            results = [_reference_selection(op, c) for c in firsts_of(cases)]
+            bad_r = [r for r in results if not r[1]]
+            add(*(bad_r[0] if bad_r else results[0]))
 
         if op.meta.get("precision_class") == "reduction":
             results = [_reference_precision(op, c) for c in firsts_of(cases)]

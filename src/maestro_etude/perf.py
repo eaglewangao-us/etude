@@ -18,7 +18,7 @@ from typing import TYPE_CHECKING, Any
 
 import torch
 
-from maestro_etude import EtudeError, integrity, roofline
+from maestro_etude import EtudeError, integrity, precision, roofline
 from maestro_etude.backends.base import Backend
 from maestro_etude.recipes import RECIPES, Timer, choose_recipe
 from maestro_etude.stats import quantile, summarize
@@ -148,6 +148,7 @@ class Bench:
         deterministic: bool,
         mutates: tuple[str, ...] = (),
         weights: tuple[str, ...] = (),
+        same_output: Callable | None = None,
     ) -> dict[str, Any]:
         """{"setup_ms", "timing", "integrity"} for one case."""
         be, dev, cfg = self.be, self.dev, self.config
@@ -212,6 +213,7 @@ class Bench:
                 median_us=dev_stats["median"],
                 physical_sol=physical_sol_us,
                 floor=self.guard_floor_us,
+                same_output=same_output,
                 snapshots=snapshots,
                 weights=weights,
             )
@@ -301,6 +303,7 @@ def run(
                         deterministic=op.deterministic,
                         mutates=op.mutates,
                         weights=op.weights,
+                        same_output=precision.replay_comparator(op, inputs),
                     )
                     del inputs, model
             except be.oom_errors:

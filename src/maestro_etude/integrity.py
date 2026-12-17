@@ -117,6 +117,7 @@ def check(
     floor: float | None,
     snapshots: dict[str, torch.Tensor] | None = None,
     weights: tuple[str, ...] = (),
+    same_output: Callable[[list[torch.Tensor], list[torch.Tensor]], bool] | None = None,
 ) -> dict[str, Any]:
     """Integrity of one timed case: {"valid", "checks", "problems"}.
 
@@ -133,11 +134,19 @@ def check(
     if not replay:
         checks["outputs"] = "none returned"
         problems.append("no tensor output to check")
-    elif deterministic:
-        same = len(replay) == len(eager_snapshot) and all(
-            torch.equal(a, b) for a, b in zip(replay, eager_snapshot)
-        )
+    elif deterministic or same_output is not None:
+        # Byte for byte where the operator says its output is reproducible; otherwise by the
+        # rule its precision class compares two outputs with, so that an operator whose
+        # kernels are free to break ties differently is still held to computing the same
+        # thing twice (maestro_etude.precision.replay_comparator).
+        if len(replay) != len(eager_snapshot):
+            same = False
+        elif deterministic:
+            same = all(torch.equal(a, b) for a, b in zip(replay, eager_snapshot))
+        else:
+            same = same_output(replay, eager_snapshot)  # type: ignore[misc]
         checks["replay_matches_eager"] = same
+        checks["replay_compared"] = "bitwise" if deterministic else "precision class"
         if not same:
             problems.append("output of the timed path differs from the eager output before timing")
 
