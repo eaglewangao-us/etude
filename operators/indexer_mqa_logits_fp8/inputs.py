@@ -19,8 +19,9 @@ operator's question: an indexer exists to find the few keys worth attending to a
 - **outlier**: a few hot keys that most heads score high, a few heads with large gates, and
   large channels in the queries. This is what a real indexer sees and what it is for; it is
   also the case where the sum over heads is most lopsided, one term carrying the result.
-- **boundary**: exact powers of two with zeros, and ranges at their edges -- an empty range,
-  a range of one key, a row whose gates are all zero.
+- **boundary**: exact powers of two with zeros, a row whose gates are all zero, and, on the
+  prefill shapes whose rows already see different numbers of keys, ranges at their edges: an
+  empty range and a range of one key.
 
 Gates are signed. They are the raw output of the gate projection, with no activation on it,
 so nothing here forces them positive: the sum over heads cancels, and the distributions have
@@ -74,7 +75,14 @@ def _ranges(rows: int, keys: int, causal: bool, dist: str) -> tuple[torch.Tensor
         ke = torch.arange(keys - rows + 1, keys + 1, dtype=torch.int32)
     else:
         ke = torch.full((rows,), keys, dtype=torch.int32)
-    if dist == "boundary" and rows >= 3:
+    if dist == "boundary" and causal and rows >= 3:
+        # Ranges at their edges, and only where a stage can have them: a prefill chunk's rows
+        # already see different numbers of keys, so a row that sees none or one is the same
+        # kind of input. A decode step's rows each cover their whole context by construction,
+        # so a truncated range there would be an input the operator never receives -- and it
+        # would oblige an implementation to mask what the paged kernel refuses to clean,
+        # either by scanning the logits again or by a host sync that CUDA graph capture
+        # forbids.
         ke[0] = ks[0]  # an empty range: nothing is scored, so the whole row comes back -inf
         ke[1] = ks[1] + 1  # a range of one key
         ks[2] = max(0, int(ke[2]) - 1)  # a range of one key that does not start at zero

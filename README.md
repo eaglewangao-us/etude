@@ -5,7 +5,7 @@
 `etude` is an operator-level benchmark for LLM inference on heterogeneous AI accelerators. End-to-end serving throughput mixes together numerical bugs, hardware spec gaps, and kernel quality; `etude` isolates individual operators from real models (**DeepSeek-V4.1-Flash**, **GLM-5.3**, **GLM-5.3-Flash**, **Kimi K3**) using shapes extracted from official **vLLM** and **SGLang** deployments, and runs the exact same cases across chips.
 
 > [!NOTE]
-> Early development release (`0.1`, 8 operators). CLI flags, JSONL schema, and HTML report layouts may still change; every record logs its tool/schema version and reports show their format version in the header.
+> Early development release (`0.1`, 9 operators). CLI flags, JSONL schema, and HTML report layouts may still change; every record logs its tool/schema version and reports show their format version in the header.
 
 | Command | Purpose | Output |
 | --- | --- | --- |
@@ -67,7 +67,7 @@ wrote 132 precision records to results/pytorch/precision.jsonl
 
 On an H20-3e, the full sequence takes ~22 minutes (`spec` ~1 min; each `compare`/`bench` ~5 min). `compare` runs a representative subset by default (44 of 128 shapes for `rms_norm_bf16`); pass `--all-cases` to cover every shape. Comparison reports only include cases that passed precision on both sides.
 
-Full example results across all 8 operators on NVIDIA H20-3e (SGLang, vLLM, and PyTorch): [example/result/H20-3e.md](example/result/H20-3e.md) *(in Chinese)*.
+Full example results across all 9 operators on NVIDIA H20-3e (SGLang, vLLM, and PyTorch): [example/result/H20-3e.md](example/result/H20-3e.md) *(in Chinese)*.
 
 ## Operators & supported hardware
 
@@ -81,10 +81,11 @@ Every operator includes a portable pure-PyTorch implementation under `impls/port
 | `gemm_fp8_block128` | FP8 block-quantized GEMM (act 1×128, wt 128×128) | GLM-5.3, GLM-5.3-Flash | SGLang, vLLM | — |
 | `gemm_w8a8_int8` | INT8 W8A8 GEMM (per-channel wt, dynamic per-token act) | GLM-5.3 / Flash W8A8 | PyTorch only | MetaX SGLang |
 | `fused_moe_fp8_block128` | FP8 block-quantized fused MoE experts (wt 128×128 blocks, dynamic act) | GLM-5.3, GLM-5.3-Flash | SGLang, SGLang (DeepGEMM), vLLM | — |
+| `indexer_mqa_logits_fp8` | Sparse-attention indexer scoring (FP8 MQA logits: per-head relu, gate-weighted, -inf outside each row's range) | GLM-5.3, GLM-5.3-Flash | SGLang, vLLM | — |
 | `chunk_kda_bf16` | KDA chunked prefill (gated delta rule) | GLM-5.3-Flash, Kimi K3 | SGLang, vLLM | MetaX SGLang |
 | `fused_recurrent_kda_bf16` | KDA decode step (conv1d, gating, L2 norm, recurrence, gated RMSNorm) | GLM-5.3-Flash, Kimi K3 | SGLang, vLLM | MetaX SGLang |
 
-Planned next: sparse MLA/MQA & indexer scoring/top-k, Kimi K3 dense MLA decode, MXFP4 grouped GEMM & fused MoE, decode FP8 small-M & MXFP8 block-32 GEMMs, and TP/EP collectives.
+Planned next: indexer top-k selection (the other half of the scoring operator above), sparse MLA/MQA, Kimi K3 dense MLA decode, MXFP4 grouped GEMM & fused MoE, decode FP8 small-M & MXFP8 block-32 GEMMs, and TP/EP collectives.
 
 | Vendor | Backend | PyTorch device | Monitor | Status |
 | --- | --- | --- | --- | --- |

@@ -5,7 +5,7 @@
 `etude` 是一个面向异构 AI 加速器的大模型推理算子评测工具。端到端推理吞吐很难区分“算错了”、“硬件规格低”和“kernel 没写好”，`etude` 从真实模型（**DeepSeek-V4.1-Flash**、**GLM-5.3**、**GLM-5.3-Flash**、**Kimi K3**）的 **vLLM** / **SGLang** 官方部署中抽取算子与 shape，让不同芯片跑完全相同的用例并逐项对比。
 
 > [!NOTE]
-> 当前为早期开发版（`0.1`，已接入 8 个算子），命令行参数、结果格式和报告样式仍可能调整。每条记录自带工具与 schema 版本，报告页眉标明报告格式版本。
+> 当前为早期开发版（`0.1`，已接入 9 个算子），命令行参数、结果格式和报告样式仍可能调整。每条记录自带工具与 schema 版本，报告页眉标明报告格式版本。
 
 | 命令 | 用途 | 产物 |
 | --- | --- | --- |
@@ -81,10 +81,11 @@ wrote 132 precision records to results/pytorch/precision.jsonl
 | `gemm_fp8_block128` | FP8 块量化 GEMM（激活 1×128，权重 128×128） | GLM-5.3、GLM-5.3-Flash | SGLang、vLLM | — |
 | `gemm_w8a8_int8` | INT8 W8A8 GEMM（按通道权重、动态按 token 激活） | GLM-5.3 / Flash W8A8 | 仅 PyTorch | MetaX SGLang |
 | `fused_moe_fp8_block128` | FP8 块量化融合 MoE 专家层（权重 128×128 块、动态激活量化） | GLM-5.3、GLM-5.3-Flash | SGLang、SGLang（DeepGEMM）、vLLM | — |
+| `indexer_mqa_logits_fp8` | 稀疏注意力索引器打分（FP8 MQA logits，逐头 relu、门控加权、范围外 -inf） | GLM-5.3、GLM-5.3-Flash | SGLang、vLLM | — |
 | `chunk_kda_bf16` | KDA 分块 prefill（门控 delta rule） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 | `fused_recurrent_kda_bf16` | KDA decode 单步（短卷积、门控、L2 归一化、递推、门控 RMSNorm） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 
-后续计划接入：稀疏 MLA/MQA 与索引器打分/top-k、Kimi K3 稠密 MLA decode、MXFP4 分组 GEMM 与融合 MoE、decode 步 FP8 小 M 与 MXFP8 块 32 GEMM、TP/EP 通信算子。
+后续计划接入：索引器 top-k 选择（与上面的打分配成一对）、稀疏 MLA/MQA、Kimi K3 稠密 MLA decode、MXFP4 分组 GEMM 与融合 MoE、decode 步 FP8 小 M 与 MXFP8 块 32 GEMM、TP/EP 通信算子。
 
 | 厂商 | 后端 | PyTorch 设备 | 监控工具 | 状态 |
 | --- | --- | --- | --- | --- |
