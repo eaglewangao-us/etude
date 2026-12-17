@@ -86,7 +86,7 @@ Every operator includes a portable pure-PyTorch implementation under `impls/port
 | `chunk_kda_bf16` | KDA chunked prefill (gated delta rule) | GLM-5.3-Flash, Kimi K3 | SGLang, vLLM | MetaX SGLang |
 | `fused_recurrent_kda_bf16` | KDA decode step (conv1d, gating, L2 norm, recurrence, gated RMSNorm) | GLM-5.3-Flash, Kimi K3 | SGLang, vLLM | MetaX SGLang |
 
-Planned next: indexer top-k selection (the other half of the scoring operator above), sparse MLA/MQA, Kimi K3 dense MLA decode, MXFP4 grouped GEMM & fused MoE, decode FP8 small-M & MXFP8 block-32 GEMMs, and TP/EP collectives.
+Planned next: sparse MLA/MQA, Kimi K3 dense MLA decode, MXFP4 grouped GEMM & fused MoE, decode FP8 small-M & MXFP8 block-32 GEMMs, and TP/EP collectives.
 
 | Vendor | Backend | PyTorch device | Monitor | Status |
 | --- | --- | --- | --- | --- |

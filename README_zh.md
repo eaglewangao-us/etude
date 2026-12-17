@@ -86,7 +86,7 @@ wrote 132 precision records to results/pytorch/precision.jsonl
 | `chunk_kda_bf16` | KDA 分块 prefill（门控 delta rule） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 | `fused_recurrent_kda_bf16` | KDA decode 单步（短卷积、门控、L2 归一化、递推、门控 RMSNorm） | GLM-5.3-Flash、Kimi K3 | SGLang、vLLM | MetaX SGLang |
 
-后续计划接入：索引器 top-k 选择（与上面的打分配成一对）、稀疏 MLA/MQA、Kimi K3 稠密 MLA decode、MXFP4 分组 GEMM 与融合 MoE、decode 步 FP8 小 M 与 MXFP8 块 32 GEMM、TP/EP 通信算子。
+后续计划接入：稀疏 MLA/MQA、Kimi K3 稠密 MLA decode、MXFP4 分组 GEMM 与融合 MoE、decode 步 FP8 小 M 与 MXFP8 块 32 GEMM、TP/EP 通信算子。
 
 | 厂商 | 后端 | PyTorch 设备 | 监控工具 | 状态 |
 | --- | --- | --- | --- | --- |

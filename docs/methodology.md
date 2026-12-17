@@ -6,7 +6,14 @@ This document describes how `etude` evaluates numerical precision, measures devi
 
 ## Precision (`etude compare`)
 
-Precision verdicts are binary: `pass` or `fail` (or `error` if the reference itself is non-finite). For each test case, three outputs are computed:
+Precision verdicts are binary: `pass` or `fail` (or `error` if the reference itself is non-finite).
+
+Operators are grouped into precision classes by what their output is (`precision_class` in
+`operator.toml`). What follows is the reduction class, whose output is numeric and which covers
+almost every operator so far; the index class, whose output names positions, is judged by a
+different rule and is described at the end of this section.
+
+For each reduction test case, three outputs are computed:
 
 - **Golden**: the operator's `reference.py` executed on CPU in `fp64`, then rounded to the target output dtype before comparison.
 - **Same-precision reference**: the same reference implementation executed on CPU at working precision, representing the baseline error expected at that precision.
@@ -35,6 +42,30 @@ Additional rules:
 - Reference implementations use pure PyTorch only (no vendor libraries or serving-engine kernels) so the golden output never shares code with the implementation under test.
 - For matrix-unit reduction operators (e.g., GEMMs), tensor-core accumulation order differs from CPU fp32 accumulation, which can make cancellation-region error several times larger than a CPU reference even for valid kernels. Those operators replace the CPU reference in step 3 with error statistics recorded from a reference card's production path (`etude baseline` -> `operators/<op>/baseline.json`), while steps 1 and 2 still compare against the fp64 golden.
 - If the same-precision reference produces non-finite error, the case is marked `error`.
+
+### Discrete selection (`precision_class = "index"`)
+
+An operator whose output names positions rather than values -- the indexer's top-k selection,
+for one -- has **no tolerance to set**: a position is right or it is not, and a relative error
+on it means nothing. What is judged instead is **the values a selection captured**: per row,
+the values at the selected positions, sorted, and the implementation's multiset required to
+equal the golden's **exactly**.
+
+That is the rule because these kernels generally state that among values equal to the k-th
+largest the choice is arbitrary, and that the order within a row is arbitrary too. Comparing
+multisets puts both of those freedoms outside the verdict while letting nothing through that
+captured a worse value. With no ties it reduces to set equality.
+
+Four structural properties fail outright, being bugs rather than numerics: a row that selects
+a different number of positions than the golden, a position past the end of the row's own
+range, a position selected twice, and a negative value other than `-1` used as padding. `-1`
+is the only padding there is; where it sits in a row is not compared, only how many there are.
+
+These operators have **no same-precision reference and no ruler** -- a ruler records error
+statistics, and a discrete selection has no error to record; the fp64 golden alone decides.
+The share of positions two selections have in common is recorded for every case but **judges
+nothing**: on inputs built to tie, every path including pure PyTorch shares only about 95% of
+its positions with the golden, so judging positions would fail all of them at once.
 
 ## Performance (`etude bench`)
 
